@@ -48,5 +48,9 @@ export default defineConfig({
       name: 'privacy',
       testMatch: /privacy\.journey\.ts/,
     },
+    {
+      name: 'public-pages',
+      testMatch: /public-pages\.journey\.ts/,
+    },
   ],
 });

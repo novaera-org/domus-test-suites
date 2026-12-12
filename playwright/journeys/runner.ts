@@ -269,7 +269,14 @@ async function executeStep(page: import('@playwright/test').Page, testInfo: Test
     if (m) {
       const raw = m[1].trim().replace(/^\/+|\/+$/g, '').replace(/\s+/g, '/');
       const path = raw ? `/${raw}` : '/';
-      await page.goto(path);
+      try {
+        await page.goto(path, { waitUntil: 'domcontentloaded', timeout: 30000 });
+      } catch (err) {
+        console.log(`⚠️  Navigation error to ${path}:`, err);
+        // Retry once on network errors
+        await page.waitForTimeout(2000);
+        await page.goto(path, { waitUntil: 'domcontentloaded', timeout: 30000 });
+      }
     }
   }
 

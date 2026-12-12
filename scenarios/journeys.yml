@@ -106,3 +106,85 @@ journeys:
         when: I navigate back to the public site
         then: My personal data should be anonymized or hidden
         screenshot: true
+
+  - id: public-pages
+    name: Public Pages — Smoke Test
+    description: Navigates through all public pt-BR routes and captures screenshots
+    tags: [public, smoke, coverage]
+    steps:
+      - given: I am on the public site
+        when: I navigate to /pt-BR/about
+        then: Page loaded successfully
+        screenshot: true
+      - given: I am on /pt-BR/about
+        when: I navigate to /pt-BR/account/terms
+        then: Page loaded successfully
+        screenshot: true
+      - given: I am on /pt-BR/account/terms
+        when: I navigate to /pt-BR/account/verify
+        then: Page loaded successfully
+        screenshot: true
+      - given: I am on /pt-BR/account/verify
+        when: I navigate to /pt-BR/brokers
+        then: Page loaded successfully
+        screenshot: true
+      - given: I am on /pt-BR/brokers
+        when: I navigate to /pt-BR/buying-guide
+        then: Page loaded successfully
+        screenshot: true
+      - given: I am on /pt-BR/buying-guide
+        when: I navigate to /pt-BR/city
+        then: Page loaded successfully
+        screenshot: true
+      - given: I am on /pt-BR/city
+        when: I navigate to /pt-BR/domus-pro
+        then: Page loaded successfully
+        screenshot: true
+      - given: I am on /pt-BR/domus-pro
+        when: I navigate to /pt-BR/insurance
+        then: Page loaded successfully
+        screenshot: true
+      - given: I am on /pt-BR/insurance
+        when: I navigate to /pt-BR/neighborhoods
+        then: Page loaded successfully
+        screenshot: true
+      - given: I am on /pt-BR/neighborhoods
+        when: I navigate to /pt-BR/neighborhoods/mooca
+        then: Page loaded successfully
+        screenshot: true
+      - given: I am on /pt-BR/neighborhoods/mooca
+        when: I navigate to /pt-BR/owner-portal
+        then: Page loaded successfully
+        screenshot: true
+      - given: I am on /pt-BR/owner-portal
+        when: I navigate to /pt-BR/owner-portal/thanks
+        then: Page loaded successfully
+        screenshot: true
+      - given: I am on /pt-BR/owner-portal/thanks
+        when: I navigate to /pt-BR/properties
+        then: Page loaded successfully
+        screenshot: true
+      - given: I am on /pt-BR/properties
+        when: I navigate to /pt-BR/renting-guide
+        then: Page loaded successfully
+        screenshot: true
+      - given: I am on /pt-BR/renting-guide
+        when: I navigate to /pt-BR/retrofit
+        then: Page loaded successfully
+        screenshot: true
+      - given: I am on /pt-BR/retrofit
+        when: I navigate to /pt-BR/simulador-retrofit
+        then: Page loaded successfully
+        screenshot: true
+      - given: I am on /pt-BR/simulador-retrofit
+        when: I navigate to /pt-BR/tools/financing
+        then: Page loaded successfully
+        screenshot: true
+      - given: I am on /pt-BR/tools/financing
+        when: I navigate to /pt-BR/tools/rent-adjustment
+        then: Page loaded successfully
+        screenshot: true
+      - given: I am on /pt-BR/tools/rent-adjustment
+        when: I navigate to /pt-BR/valuation
+        then: Page loaded successfully
+        screenshot: true
