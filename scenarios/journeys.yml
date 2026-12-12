@@ -27,7 +27,9 @@ journeys:
     description: Broker searches listings, views details, and claims a property
     tags: [broker, sourcing, critical, needs-auth]
     steps:
-      - given: The sourcing app is deployed and accessible
+      - given: I am logged in as a broker
+        screenshot: true
+      - given: I am on the broker pipeline
         when: I navigate to /sourcing/pt-BR/pipeline
         then: I should see the broker pipeline with listings
         screenshot: true
@@ -51,7 +53,9 @@ journeys:
     description: Manager creates a new person (owner) and links a property
     tags: [manager, cadastros, critical, needs-auth]
     steps:
-      - given: The manager app is deployed and accessible
+      - given: I am logged in as a manager
+        screenshot: true
+      - given: I have a manager session
         when: I navigate to /manager/pt-BR/parties/new
         and: I fill name "João Silva"
         and: I fill CPF "12345678900"
@@ -72,7 +76,9 @@ journeys:
     description: Manager activates a lease contract and verifies ERP integration
     tags: [manager, leasing, erp, critical, needs-auth]
     steps:
-      - given: The manager app is deployed and accessible
+      - given: I am logged in as a manager
+        screenshot: true
+      - given: I have a manager session
         when: I navigate to /manager/pt-BR/leasing/contracts
         and: I open a draft contract
         then: I should see the contract detail page

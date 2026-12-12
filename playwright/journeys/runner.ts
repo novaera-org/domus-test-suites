@@ -154,7 +154,7 @@ async function is404Page(page: import('@playwright/test').Page): Promise<boolean
   }
 }
 
-async function loginIfNeeded(page: import('@playwright/test').Page, testInfo: TestInfo) {
+async function loginIfNeeded(page: import('@playwright/test').Page, testInfo: TestInfo, journeyId: string) {
   const secret = process.env.E2E_LOGIN_SECRET;
   if (!secret) {
     console.log('⚠️  E2E_LOGIN_SECRET not set; skipping auth');
@@ -163,8 +163,20 @@ async function loginIfNeeded(page: import('@playwright/test').Page, testInfo: Te
 
   const identityUrl = process.env.E2E_IDENTITY_URL || 'https://domus-identity.vercel.app';
   const tenant = process.env.E2E_TENANT || 'domus';
-  const email = process.env.E2E_BROKER_EMAIL || 'e2e-broker@e2e.domustech.test';
-  const accountType = 'broker';
+
+  // Determine account type based on journey
+  let email: string;
+  let accountType: string;
+  if (journeyId === 'broker-pipeline') {
+    email = process.env.E2E_BROKER_EMAIL || 'e2e-broker@e2e.domustech.test';
+    accountType = 'broker';
+  } else if (journeyId === 'manager-cadastros' || journeyId === 'leasing') {
+    email = process.env.E2E_MANAGER_EMAIL || 'e2e-manager@e2e.domustech.test';
+    accountType = 'manager';
+  } else {
+    email = process.env.E2E_CUSTOMER_EMAIL || 'e2e-customer@e2e.domustech.test';
+    accountType = 'customer';
+  }
 
   try {
     const response = await fetch(`${identityUrl}/v1/test/session`, {
@@ -207,7 +219,7 @@ async function loginIfNeeded(page: import('@playwright/test').Page, testInfo: Te
       }))
     );
 
-    console.log(`✅ Logged in as ${email}`);
+    console.log(`✅ Logged in as ${email} (${accountType})`);
   } catch (err) {
     console.log('⚠️  Auth error:', err);
   }
@@ -226,7 +238,7 @@ async function executeStep(page: import('@playwright/test').Page, testInfo: Test
   await screenshot(page, journeyId, stepIndex, 'before', testInfo);
 
   if (step.given?.includes('logged in')) {
-    await loginIfNeeded(page, testInfo);
+    await loginIfNeeded(page, testInfo, journeyId);
   }
 
   if (action?.includes('click')) {
