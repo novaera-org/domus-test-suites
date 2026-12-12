@@ -24,11 +24,11 @@ journeys:
 
   - id: broker-pipeline
     name: Broker Pipeline — Search and Claim
-    description: Broker searches listings, views details, and claims a property (requires auth + sourcing app deployed)
+    description: Broker searches listings, views details, and claims a property
     tags: [broker, sourcing, critical, needs-auth]
     steps:
       - given: The sourcing app is deployed and accessible
-        when: I navigate to /sourcing/pt-BR/broker/pipeline
+        when: I navigate to /sourcing/pt-BR/pipeline
         then: I should see the broker pipeline with listings
         screenshot: true
       - given: I am on the broker pipeline
@@ -48,21 +48,18 @@ journeys:
 
   - id: manager-cadastros
     name: Manager — Create Person and Property
-    description: Manager creates a new person (owner) and links a property (requires auth + manager app deployed)
+    description: Manager creates a new person (owner) and links a property
     tags: [manager, cadastros, critical, needs-auth]
     steps:
       - given: The manager app is deployed and accessible
-        when: I navigate to /manager/pt-BR/cadastros/pessoas
-        and: I click "Nova pessoa"
-        and: I select type "Proprietário"
+        when: I navigate to /manager/pt-BR/parties/new
         and: I fill name "João Silva"
         and: I fill CPF "12345678900"
         and: I click "Salvar"
         then: I should see the person created with a success message
         screenshot: true
       - given: I have a person created
-        when: I navigate to /manager/pt-BR/cadastros/imoveis
-        and: I click "Novo imóvel"
+        when: I navigate to /manager/pt-BR/properties/new
         and: I select type "Apartamento"
         and: I link the owner "João Silva"
         and: I fill address details
@@ -72,11 +69,11 @@ journeys:
 
   - id: leasing
     name: Leasing — Contract Activation
-    description: Manager activates a lease contract and verifies ERP integration (requires auth + manager app deployed)
+    description: Manager activates a lease contract and verifies ERP integration
     tags: [manager, leasing, erp, critical, needs-auth]
     steps:
       - given: The manager app is deployed and accessible
-        when: I navigate to /manager/pt-BR/leasing/contratos
+        when: I navigate to /manager/pt-BR/leasing/contracts
         and: I open a draft contract
         then: I should see the contract detail page
         screenshot: true
@@ -86,7 +83,7 @@ journeys:
         then: The contract status should change to "Ativo"
         screenshot: true
       - given: The contract is active
-        when: I navigate to /manager/pt-BR/erp/contas
+        when: I navigate to /manager/pt-BR/erp/invoices
         then: I should see the ledger entries for this contract
         screenshot: true
 
