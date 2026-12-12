@@ -1,12 +1,14 @@
 import { test, expect } from '@playwright/test';
-import { loadJourneys, runJourney } from './runner';
+import { loadJourneys, executeStep } from './runner';
 
 const journeys = loadJourneys();
-const ownerPortalJourney = journeys.find(j => j.id === 'owner-portal')!;
+const journey = journeys.find((j) => j.id === 'owner-portal')!;
 
 test.describe('Owner Portal Journey', () => {
-  test('should complete property submission flow', async ({ page }) => {
-    await page.goto('/');
-    await runJourney(page, ownerPortalJourney);
+  test('submits property', async ({ page }) => {
+    await page.goto('/pt-BR/owner/properties/new');
+    for (let i = 0; i < journey.steps.length; i++) {
+      await executeStep(page, test.info, journey.steps[i], journey.id, i);
+    }
   });
 });

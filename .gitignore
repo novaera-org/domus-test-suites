@@ -1,0 +1,6 @@
+node_modules/
+playwright-report/
+playwright/reports/
+playwright/playwright/
+test-results/
+package-lock.json

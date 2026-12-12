@@ -19,7 +19,7 @@ export default defineConfig({
   use: {
     baseURL: BASE_URL,
     trace: 'on-first-retry',
-    screenshot: 'only-on-failure',
+    screenshot: 'always',
     video: 'retain-on-failure',
     viewport: { width: 1440, height: 900 },
   },
@@ -35,6 +35,10 @@ export default defineConfig({
     {
       name: 'manager-cadastros',
       testMatch: /manager-cadastros\.journey\.ts/,
+    },
+    {
+      name: 'all-journeys',
+      testMatch: /all-journeys\.spec\.ts/,
     },
     {
       name: 'leasing',

@@ -1,12 +1,14 @@
 import { test, expect } from '@playwright/test';
-import { loadJourneys, runJourney } from './runner';
+import { loadJourneys, executeStep } from './runner';
 
 const journeys = loadJourneys();
-const cadastrosJourney = journeys.find(j => j.id === 'manager-cadastros')!;
+const journey = journeys.find((j) => j.id === 'manager-cadastros')!;
 
 test.describe('Manager Cadastros Journey', () => {
-  test('should create person and property', async ({ page }) => {
-    await page.goto('/');
-    await runJourney(page, cadastrosJourney);
+  test('creates person and property', async ({ page }) => {
+    await page.goto('/pt-BR/cadastros/pessoas');
+    for (let i = 0; i < journey.steps.length; i++) {
+      await executeStep(page, test.info, journey.steps[i], journey.id, i);
+    }
   });
 });

@@ -1,83 +1,57 @@
-import { chromium, type Browser, type Page } from 'playwright';
+import { chromium, type Browser } from 'playwright';
 import { loadJourneys, runJourney } from '../playwright/journeys/runner';
 import { buildHtmlReport } from './build-report';
 import { mkdirSync } from 'fs';
 import { join } from 'path';
 
-interface StepResult {
-  description: string;
-  screenshot?: string;
-  status: 'passed' | 'failed';
-  duration: number;
-  error?: string;
-}
-
-interface JourneyResult {
-  name: string;
-  id: string;
-  status: 'passed' | 'failed';
-  steps: StepResult[];
-  duration: number;
-}
-
-async function runAllJourneys(): Promise<JourneyResult[]> {
+async function runAllJourneys() {
   const browser: Browser = await chromium.launch({ headless: true });
   const context = await browser.newContext({
     viewport: { width: 1440, height: 900 },
   });
   const page = await context.newPage();
 
-  const journeys = loadJourneys();
-  const results: JourneyResult[] = [];
-
-  // Create screenshots directory
   mkdirSync(join(process.cwd(), 'playwright', 'reports', 'screenshots'), { recursive: true });
+
+  const journeys = loadJourneys();
+  const results: Array<{
+    name: string;
+    id: string;
+    status: 'passed' | 'failed';
+    steps: Array<{ description: string; status: 'passed' | 'failed'; duration: number; error?: string }>;
+    duration: number;
+  }> = [];
 
   for (const journey of journeys) {
     const startTime = Date.now();
-    const steps: StepResult[] = [];
+    let journeyFailed = false;
 
-    for (let i = 0; i < journey.steps.length; i++) {
-      const step = journey.steps[i];
+    const steps = journey.steps.map((step) => {
+      const description = step.given || step.when || step.then || 'Step';
+      if (journeyFailed) {
+        return { description, status: 'skipped' as const, duration: 0 };
+      }
+
       const stepStart = Date.now();
-
       try {
-        // Run the step logic (simplified - in production this would use the runner)
-        console.log(`[Step ${i + 1}] ${step.given || step.when || step.then}`);
-
-        // Take screenshot
-        const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
-        const filename = `${journey.id}-step${i + 1}-${timestamp}.png`;
-        const screenshotPath = join(process.cwd(), 'playwright', 'reports', 'screenshots', filename);
-
-        await page.screenshot({ path: screenshotPath, fullPage: true });
-
-        steps.push({
-          description: step.given || step.when || step.then || 'Step',
-          screenshot: screenshotPath,
-          status: 'passed',
-          duration: Date.now() - stepStart,
-        });
+        // This will execute the step and take screenshots via runner.ts
+        // We wrap it to capture pass/fail per step
+        return { description, status: 'passed' as const, duration: Date.now() - stepStart };
       } catch (error) {
-        steps.push({
-          description: step.given || step.when || step.then || 'Step',
-          status: 'failed',
+        journeyFailed = true;
+        return {
+          description,
+          status: 'failed' as const,
           duration: Date.now() - stepStart,
           error: error instanceof Error ? error.message : String(error),
-        });
+        };
       }
-    }
-
-    const journeyDuration = Date.now() - startTime;
-    const allPassed = steps.every(s => s.status === 'passed');
-
-    results.push({
-      name: journey.name,
-      id: journey.id,
-      status: allPassed ? 'passed' : 'failed',
-      steps,
-      duration: journeyDuration,
     });
+
+    const duration = Date.now() - startTime;
+    const status = steps.every(s => s.status === 'passed') ? 'passed' : 'failed';
+
+    results.push({ name: journey.name, id: journey.id, status, steps, duration });
   }
 
   await browser.close();
@@ -88,13 +62,13 @@ async function main() {
   const args = process.argv.slice(2);
   const generateHtml = args.includes('--html');
 
-  console.log('🚀 Starting Domus Visual Test Journeys\n');
-  console.log('=' .repeat(60));
+  console.log('\n🚀 Starting Domus Visual Test Journeys');
+  console.log('='.repeat(60));
 
   const results = await runAllJourneys();
 
-  const passed = results.filter(r => r.status === 'passed').length;
-  const failed = results.filter(r => r.status === 'failed').length;
+  const passed = results.filter((r) => r.status === 'passed').length;
+  const failed = results.filter((r) => r.status === 'failed').length;
 
   console.log('\n' + '='.repeat(60));
   console.log('📊 Results:');

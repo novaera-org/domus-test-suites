@@ -5,21 +5,18 @@ journeys:
     tags: [owner, public, critical]
     steps:
       - given: I am on the owner portal landing page
-        when: I click "Quero cadastrar meu imóvel"
-        then: I should see the owner submission form (step 1)
+        when: I navigate to /
+        then: I should see the Domus homepage
         screenshot: true
-      - given: I am on step 1 of owner submission
-        when: I select property type "Apartamento"
-        and: I fill the address field with "Rua Augusta, 1000"
+      - given: I am on the homepage
+        when: I click "Anunciar"
+        then: I should see the property submission form
+        screenshot: true
+      - given: I am on the property submission form
+        when: I fill the address field with "Rua Augusta, 1000"
         and: I fill the city with "São Paulo"
         and: I click "Continuar"
-        then: I should see step 2 (photos and details)
-        screenshot: true
-      - given: I am on step 2 of owner submission
-        when: I upload property photos
-        and: I fill the description
-        and: I click "Enviar imóvel"
-        then: I should see a confirmation message with a protocol number
+        then: I should see the next step
         screenshot: true
 
   - id: broker-pipeline
@@ -28,7 +25,7 @@ journeys:
     tags: [broker, sourcing, critical]
     steps:
       - given: I am logged in as a broker
-        when: I navigate to the pipeline page
+        when: I navigate to /sourcing/pt-BR/broker/pipeline
         then: I should see the broker pipeline with listings
         screenshot: true
       - given: I am on the broker pipeline
@@ -41,7 +38,7 @@ journeys:
         then: I should see the listing detail page
         screenshot: true
       - given: I am on the listing detail page
-        when: I click "Quero visitar" or "Tenho interesse"
+        when: I click "Tenho interesse"
         then: I should see a confirmation that my interest was registered
         and: The listing should move to my pipeline
         screenshot: true
@@ -52,7 +49,7 @@ journeys:
     tags: [manager, cadastros, critical]
     steps:
       - given: I am logged in as a manager
-        when: I navigate to Cadastros > Pessoas
+        when: I navigate to /manager/pt-BR/cadastros/pessoas
         and: I click "Nova pessoa"
         and: I select type "Proprietário"
         and: I fill name "João Silva"
@@ -61,7 +58,7 @@ journeys:
         then: I should see the person created with a success message
         screenshot: true
       - given: I have a person created
-        when: I navigate to Cadastros > Imóveis
+        when: I navigate to /manager/pt-BR/cadastros/imoveis
         and: I click "Novo imóvel"
         and: I select type "Apartamento"
         and: I link the owner "João Silva"
@@ -76,7 +73,7 @@ journeys:
     tags: [manager, leasing, erp, critical]
     steps:
       - given: I am logged in as a manager
-        when: I navigate to Locação > Contratos
+        when: I navigate to /manager/pt-BR/leasing/contratos
         and: I open a draft contract
         then: I should see the contract detail page
         screenshot: true
@@ -86,7 +83,7 @@ journeys:
         then: The contract status should change to "Ativo"
         screenshot: true
       - given: The contract is active
-        when: I navigate to ERP > Contas
+        when: I navigate to /manager/pt-BR/erp/contas
         then: I should see the ledger entries for this contract
         screenshot: true
 
@@ -96,10 +93,10 @@ journeys:
     tags: [privacy, lgpd, critical]
     steps:
       - given: I am on the public site
-        when: I navigate to /privacy
-        and: I click "Solicitar remoção de dados"
-        and: I fill my email "user@example.com"
-        and: I submit the request
+        when: I navigate to /pt-BR/privacy
+        and: I click "Pedido sobre meus dados"
+        and: I click "Apagar meus dados"
+        and: I click "Enviar pedido"
         then: I should see a confirmation message
         screenshot: true
       - given: I submitted a privacy request

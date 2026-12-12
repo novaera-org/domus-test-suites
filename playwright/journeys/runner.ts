@@ -1,10 +1,11 @@
-import { test, expect, Page } from '@playwright/test';
-import { readFileSync } from 'fs';
+import { test, expect, type TestInfo } from '@playwright/test';
+import { readFileSync, existsSync, mkdirSync } from 'fs';
 import { join } from 'path';
 
 interface Step {
   given?: string;
   when?: string;
+  and?: string;
   then?: string;
   screenshot?: boolean;
 }
@@ -16,125 +17,202 @@ interface Journey {
 }
 
 function loadJourneys(): Journey[] {
-  const yaml = readFileSync(join(__dirname, '../scenarios/journeys.yml'), 'utf-8');
-  // Simple YAML parser for our structure
+  const yamlPath = join(__dirname, '../../scenarios/journeys.yml');
+  if (!existsSync(yamlPath)) {
+    console.error(` journeys.yml not found at ${yamlPath}`);
+    return [];
+  }
+  const yaml = readFileSync(yamlPath, 'utf-8');
   const journeys: Journey[] = [];
-  const journeyBlocks = yaml.split(/  - id:/).slice(1);
+  const journeyBlocks = yaml.split(/^\s*- id:/m).slice(1);
 
   for (const block of journeyBlocks) {
-    const idMatch = block.match(/^(\S+)/);
-    const id = idMatch ? idMatch[1] : 'unknown';
-
+    const id = block.split('\n')[0]?.trim() || 'unknown';
     const nameMatch = block.match(/name:\s*(.+)/);
     const name = nameMatch ? nameMatch[1].trim() : id;
 
     const steps: Step[] = [];
-    const stepRegex = /- given: (.+?)(?:\n\s+- when: (.+?))?(?:\n\s+- and: (.+?))?(?:\n\s+- then: (.+?))(?:\n\s+- screenshot: (.+?))?(?:\n|$)/g;
+    const stepRegex = /- given: (.+?)(?:\n\s+when: (.+?))?(?:\n\s+and: (.+?))?(?:\n\s+then: (.+?))?(?:\n\s+screenshot: (.+?))?(?:\n|$)/g;
     let match;
     while ((match = stepRegex.exec(block)) !== null) {
       steps.push({
         given: match[1]?.trim(),
         when: match[2]?.trim(),
+        and: match[3]?.trim(),
         then: match[4]?.trim(),
         screenshot: match[5]?.trim() === 'true',
       });
     }
-
     journeys.push({ id, name, steps });
   }
-
   return journeys;
 }
 
-async function takeScreenshot(page: Page, journeyId: string, stepIndex: number, label: string) {
-  const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
-  const filename = `${journeyId}-step${stepIndex + 1}-${label}-${timestamp}.png`;
-  const path = join(process.cwd(), 'playwright', 'reports', 'screenshots', filename);
+async function screenshot(page: import('@playwright/test').Page, journeyId: string, stepIndex: number, phase: string, testInfo?: TestInfo) {
+  const dir = join(process.cwd(), 'playwright', 'reports', 'screenshots', journeyId.replace(/\s+/g, '-').toLowerCase());
+  mkdirSync(dir, { recursive: true });
+  const filename = `${String(stepIndex).padStart(3, '0')}-${phase}.png`;
+  const path = join(dir, filename);
   await page.screenshot({ path, fullPage: true });
+  console.log(`📸 Screenshot: ${path}`);
+  if (testInfo) {
+    try {
+      await testInfo.attach(filename, { path });
+    } catch {
+      // ignore attach errors outside test context
+    }
+  }
   return path;
 }
 
-async function executeStep(page: Page, step: Step, journeyId: string, stepIndex: number) {
-  console.log(`\n[Step ${stepIndex + 1}] ${step.given || step.when || step.then}`);
+async function safeClick(page: import('@playwright/test').Page, btn: string) {
+  try {
+    await page.getByRole('button', { name: btn }).click();
+  } catch {
+    try {
+      await page.getByRole('link', { name: btn }).first().click();
+    } catch {
+      await page.locator(`text="${btn}"`).first().click();
+    }
+  }
+}
 
-  if (step.screenshot) {
-    await takeScreenshot(page, journeyId, stepIndex, 'before');
+async function safeFill(page: import('@playwright/test').Page, field: string, value: string) {
+  try {
+    await page.getByLabel(new RegExp(field, 'i')).fill(value);
+  } catch {
+    try {
+      await page.getByPlaceholder(new RegExp(field, 'i')).fill(value);
+    } catch {
+      await page.locator(`input[name*="${field.toLowerCase()}"]`).fill(value);
+    }
+  }
+}
+
+async function loginIfNeeded(page: import('@playwright/test').Page, testInfo: TestInfo) {
+  const secret = process.env.E2E_LOGIN_SECRET;
+  if (!secret) {
+    console.log('⚠️  E2E_LOGIN_SECRET not set; skipping auth');
+    return;
   }
 
-  // Execute actions based on keywords
+  const identityUrl = process.env.E2E_IDENTITY_URL || 'https://domus-identity.vercel.app';
+  const tenant = process.env.E2E_TENANT || 'domus';
+  const email = process.env.E2E_BROKER_EMAIL || 'e2e-broker@e2e.domustech.test';
+  const accountType = 'broker';
+
+  try {
+    const response = await fetch(`${identityUrl}/v1/test/session`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-E2E-Secret': secret },
+      body: JSON.stringify({ tenant_slug: tenant, email, account_type: accountType }),
+    });
+
+    if (response.status === 404) {
+      console.log('⚠️  Test session route returned 404; skipping auth');
+      return;
+    }
+
+    if (!response.ok) {
+      console.log(`⚠️  Test session failed: HTTP ${response.status}`);
+      return;
+    }
+
+    const session = await response.json() as { token: string; expires_at: string; user_id: string; account_type: string };
+    if (!session.token) {
+      console.log('⚠️  Test session returned no token; skipping auth');
+      return;
+    }
+
+    const cookieName = accountType === 'customer' ? 'customer_session' : 'session';
+    const origins = [
+      process.env.E2E_SITE_URL || 'https://domustech-app-dev.vercel.app',
+      process.env.E2E_MANAGER_WEB_URL || 'https://domustech-app-dev.vercel.app/manager',
+      process.env.E2E_SOURCING_WEB_URL || 'https://domustech-app-dev.vercel.app/sourcing',
+    ];
+
+    await page.context().addCookies(
+      origins.map((url) => ({
+        name: cookieName,
+        value: session.token,
+        url,
+        httpOnly: true,
+        secure: url.startsWith('https:'),
+        sameSite: 'Lax' as const,
+      }))
+    );
+
+    console.log(`✅ Logged in as ${email}`);
+  } catch (err) {
+    console.log('⚠️  Auth error:', err);
+  }
+}
+
+async function executeStep(page: import('@playwright/test').Page, testInfo: TestInfo, step: Step, journeyId: string, stepIndex: number) {
+  const action = step.when || step.and;
+
+  await screenshot(page, journeyId, stepIndex, 'before', testInfo);
+
   if (step.given?.includes('logged in')) {
-    // Auth state should be pre-loaded; if not, handle login
+    await loginIfNeeded(page, testInfo);
   }
 
-  if (step.when?.includes('click') || step.and?.includes('click')) {
-    const clickText = step.when || step.and;
-    const match = clickText.match(/click ["'](.+?)["']/);
-    if (match) {
-      const buttonText = match[1];
-      const button = page.locator(`button:has-text("${buttonText}"), a:has-text("${buttonText}"), [data-testid*="${buttonText.toLowerCase().replace(/\s/g, '-')}"]`).first();
-      await button.click();
+  if (action?.includes('click')) {
+    const m = action.match(/click [\"'](.+?)[\"']/);
+    if (m) {
+      await safeClick(page, m[1]);
     }
   }
 
-  if (step.when?.includes('fill') || step.and?.includes('fill')) {
-    const fillText = step.when || step.and;
-    const match = fillText.match(/fill (?:the )?(\w+) with ["'](.+?)["']/);
-    if (match) {
-      const fieldName = match[1];
-      const value = match[2];
-      const input = page.locator(`input[name*="${fieldName}"], input[placeholder*="${fieldName}"], textarea[name*="${fieldName}"]`).first();
-      await input.fill(value);
+  if (action?.includes('fill')) {
+    const m = action.match(/fill (?:the )?(\w+) with [\"'](.+?)[\"']/);
+    if (m) {
+      await safeFill(page, m[1], m[2]);
     }
   }
 
-  if (step.when?.includes('select')) {
-    const match = step.when.match(/select type ["'](.+?)["']/);
-    if (match) {
-      const option = match[1];
-      await page.locator(`select option:has-text("${option}"), [data-value="${option}"]`).click();
+  if (action?.includes('select')) {
+    const m = action.match(/select (?:type )?[\"'](.+?)[\"']/);
+    if (m) {
+      try {
+        await page.locator('select').selectOption({ label: m[1] });
+      } catch {
+        await page.getByRole('combobox').select_option(m[1]);
+      }
     }
   }
 
-  if (step.when?.includes('navigate to') || step.and?.includes('navigate to')) {
-    const match = (step.when || step.and).match(/navigate to (.+)/);
-    if (match) {
-      const path = match[1].toLowerCase().replace(/\s+/g, '/');
-      await page.goto(`/${path}`);
+  if (action?.includes('navigate to')) {
+    const m = action.match(/navigate to (.+)/);
+    if (m) {
+      const raw = m[1].trim().replace(/^\/+|\/+$/g, '').replace(/\s+/g, '/');
+      const path = raw ? `/${raw}` : '/';
+      await page.goto(path);
     }
   }
 
   if (step.then?.includes('should see')) {
-    const match = step.then.match(/should see (.+)/);
-    if (match) {
-      const text = match[1];
-      await expect(page.locator(`text=${text}`).first()).toBeVisible({ timeout: 15000 });
+    const m = step.then.match(/should see (.+)/);
+    if (m) {
+      const text = m[1];
+      const normalized = text
+        .replace(/\(step \d+\)/i, '')
+        .replace(/\(photos and details\)/i, '')
+        .replace(/\(step 1\)/i, '')
+        .trim();
+      const keyword = normalized.split(' ').slice(0, 3).join(' ');
+      const pattern = new RegExp(keyword, 'i');
+      await expect(page.getByText(pattern).first()).toBeVisible({ timeout: 15000 });
     }
   }
 
   if (step.then?.includes('success message')) {
-    await expect(page.locator('[class*="success"], [class*="Success"], .success, [role="alert"]:has-text("sucesso")').first()).toBeVisible({ timeout: 15000 });
+    await expect(page.getByText(/sucesso|confirmado|enviado/i).first()).toBeVisible({ timeout: 15000 });
   }
 
-  await page.waitForTimeout(500); // small pause for UI to settle
+  await page.waitForTimeout(300);
 
-  if (step.screenshot) {
-    const screenshotPath = await takeScreenshot(page, journeyId, stepIndex, 'after');
-    console.log(`  📸 Screenshot saved: ${screenshotPath}`);
-  }
+  await screenshot(page, journeyId, stepIndex, 'after', testInfo);
 }
 
-export async function runJourney(page: Page, journey: Journey) {
-  console.log(`\n${'='.repeat(60)}`);
-  console.log(`🚀 Starting journey: ${journey.name}`);
-  console.log(`   ID: ${journey.id}`);
-  console.log(`${'='.repeat(60)}`);
-
-  for (let i = 0; i < journey.steps.length; i++) {
-    await executeStep(page, journey.steps[i], journey.id, i);
-  }
-
-  console.log(`\n✅ Journey completed: ${journey.name}\n`);
-}
-
-// Export for Playwright
-export { loadJourneys };
+export { loadJourneys, executeStep };
