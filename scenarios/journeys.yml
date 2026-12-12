@@ -1,30 +1,33 @@
 journeys:
   - id: owner-portal
-    name: Owner Portal — Submit Property
-    description: Full flow from landing to property submission confirmation
+    name: Owner Portal — List Property
+    description: Owner lands on list-property page and fills the interest form
     tags: [owner, public, critical]
     steps:
       - given: I am on the owner portal landing page
-        when: I navigate to /
-        then: I should see the Domus homepage
+        when: I navigate to /pt-BR
+        then: I should see Domus Tech Urban
         screenshot: true
       - given: I am on the homepage
-        when: I click "Anunciar"
-        then: I should see the property submission form
+        when: I click "Anunciar meu imóvel"
+        then: I should see the property listing form
         screenshot: true
-      - given: I am on the property submission form
-        when: I fill the address field with "Rua Augusta, 1000"
-        and: I fill the city with "São Paulo"
-        and: I click "Continuar"
-        then: I should see the next step
+      - given: I am on the property listing form
+        when: I fill CEP with "01310-100"
+        and: I select region "Mooca"
+        and: I fill address with "Rua das Flores, 100"
+        and: I fill name "João Silva"
+        and: I fill phone "11999990000"
+        and: I click "Avançar"
+        then: I should see the confirmation or next step
         screenshot: true
 
   - id: broker-pipeline
     name: Broker Pipeline — Search and Claim
-    description: Broker searches listings, views details, and claims a property
-    tags: [broker, sourcing, critical]
+    description: Broker searches listings, views details, and claims a property (requires auth + sourcing app deployed)
+    tags: [broker, sourcing, critical, needs-auth]
     steps:
-      - given: I am logged in as a broker
+      - given: The sourcing app is deployed and accessible
         when: I navigate to /sourcing/pt-BR/broker/pipeline
         then: I should see the broker pipeline with listings
         screenshot: true
@@ -45,10 +48,10 @@ journeys:
 
   - id: manager-cadastros
     name: Manager — Create Person and Property
-    description: Manager creates a new person (owner) and links a property
-    tags: [manager, cadastros, critical]
+    description: Manager creates a new person (owner) and links a property (requires auth + manager app deployed)
+    tags: [manager, cadastros, critical, needs-auth]
     steps:
-      - given: I am logged in as a manager
+      - given: The manager app is deployed and accessible
         when: I navigate to /manager/pt-BR/cadastros/pessoas
         and: I click "Nova pessoa"
         and: I select type "Proprietário"
@@ -69,10 +72,10 @@ journeys:
 
   - id: leasing
     name: Leasing — Contract Activation
-    description: Manager activates a lease contract and verifies ERP integration
-    tags: [manager, leasing, erp, critical]
+    description: Manager activates a lease contract and verifies ERP integration (requires auth + manager app deployed)
+    tags: [manager, leasing, erp, critical, needs-auth]
     steps:
-      - given: I am logged in as a manager
+      - given: The manager app is deployed and accessible
         when: I navigate to /manager/pt-BR/leasing/contratos
         and: I open a draft contract
         then: I should see the contract detail page

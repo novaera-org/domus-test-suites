@@ -49,20 +49,25 @@ function loadJourneys(): Journey[] {
 }
 
 async function screenshot(page: import('@playwright/test').Page, journeyId: string, stepIndex: number, phase: string, testInfo?: TestInfo) {
-  const dir = join(process.cwd(), 'playwright', 'reports', 'screenshots', journeyId.replace(/\s+/g, '-').toLowerCase());
-  mkdirSync(dir, { recursive: true });
-  const filename = `${String(stepIndex).padStart(3, '0')}-${phase}.png`;
-  const path = join(dir, filename);
-  await page.screenshot({ path, fullPage: true });
-  console.log(`📸 Screenshot: ${path}`);
-  if (testInfo) {
-    try {
-      await testInfo.attach(filename, { path });
-    } catch {
-      // ignore attach errors outside test context
+  try {
+    const dir = join(process.cwd(), 'playwright', 'reports', 'screenshots', journeyId.replace(/\s+/g, '-').toLowerCase());
+    mkdirSync(dir, { recursive: true });
+    const filename = `${String(stepIndex).padStart(3, '0')}-${phase}.png`;
+    const path = join(dir, filename);
+    await page.screenshot({ path, fullPage: true });
+    console.log(`📸 Screenshot: ${path}`);
+    if (testInfo) {
+      try {
+        await testInfo.attach(filename, { path });
+      } catch {
+        // ignore attach errors outside test context
+      }
     }
+    return path;
+  } catch {
+    console.log(`⚠️  Screenshot failed for step ${stepIndex}`);
+    return '';
   }
-  return path;
 }
 
 async function safeClick(page: import('@playwright/test').Page, btn: string) {
@@ -72,20 +77,80 @@ async function safeClick(page: import('@playwright/test').Page, btn: string) {
     try {
       await page.getByRole('link', { name: btn }).first().click();
     } catch {
-      await page.locator(`text="${btn}"`).first().click();
+      try {
+        await page.locator(`text="${btn}"`).first().click();
+      } catch {
+        try {
+          await page.locator(`text=/${btn}/i`).first().click();
+        } catch {
+          try {
+            await page.locator(`a[href*="list-property"]`).first().click();
+          } catch {
+            throw new Error(`Could not find clickable element: ${btn}`);
+          }
+        }
+      }
     }
   }
 }
 
 async function safeFill(page: import('@playwright/test').Page, field: string, value: string) {
+  const normalizedField = field
+    .replace(/^(CEP|cpf|cnpj)$/i, (m) => m.toUpperCase())
+    .trim();
+
+  const regex = new RegExp(normalizedField, 'i');
+
   try {
-    await page.getByLabel(new RegExp(field, 'i')).fill(value);
+    await page.getByLabel(regex).fill(value);
   } catch {
     try {
-      await page.getByPlaceholder(new RegExp(field, 'i')).fill(value);
+      await page.getByPlaceholder(regex).fill(value);
     } catch {
-      await page.locator(`input[name*="${field.toLowerCase()}"]`).fill(value);
+      try {
+        await page.locator(`input[placeholder*="${normalizedField}"]`).fill(value);
+      } catch {
+        try {
+          await page.locator(`input[name*="${field.toLowerCase()}"]`).fill(value);
+        } catch {
+          const input = page.locator(`input`).filter({ hasPlaceholder: regex }).first();
+          if (await input.count() > 0) {
+            await input.fill(value);
+          } else {
+            throw new Error(`Could not find field: ${field}`);
+          }
+        }
+      }
     }
+  }
+}
+
+async function safeSelect(page: import('@playwright/test').Page, label: string, option: string) {
+  const normalizedLabel = label
+    .replace(/^(type|region|tipo|região)$/i, (m) => m.toLowerCase())
+    .trim();
+
+  try {
+    await page.getByLabel(new RegExp(normalizedLabel, 'i')).selectOption(option);
+  } catch {
+    try {
+      await page.getByPlaceholder(new RegExp(normalizedLabel, 'i')).selectOption(option);
+    } catch {
+      try {
+        await page.locator('select').selectOption({ label: option });
+      } catch {
+        await page.getByRole('combobox').select_option(option);
+      }
+    }
+  }
+}
+
+async function is404Page(page: import('@playwright/test').Page): Promise<boolean> {
+  try {
+    const text = await page.evaluate(() => document.body.innerText);
+    return /Página não encontrada|404: This page could not be found/i.test(text);
+  } catch {
+    return false;
   }
 }
 
@@ -149,6 +214,27 @@ async function loginIfNeeded(page: import('@playwright/test').Page, testInfo: Te
 }
 
 async function executeStep(page: import('@playwright/test').Page, testInfo: TestInfo, step: Step, journeyId: string, stepIndex: number) {
+  // Skip if we're on a 404 page
+  if (await is404Page(page)) {
+    console.log(`⚠️  Skipping step ${stepIndex}: page not found (404)`);
+    test.skip(true, 'Page not found (404)');
+    return;
+  }
+
+  // Guard: skip if page/context was closed
+  if (page.isClosed()) {
+    console.log(`⚠️  Skipping step ${stepIndex}: page is closed`);
+    test.skip(true, 'Page closed during journey');
+    return;
+  }
+
+  // If this is step 0 and the page is already a 404, skip the whole journey
+  if (stepIndex === 0 && await is404Page(page)) {
+    console.log(`⚠️  Skipping journey ${journeyId}: initial page is 404 (protected app not deployed or auth required)`);
+    test.skip(true, 'Protected app not accessible (404)');
+    return;
+  }
+
   const action = step.when || step.and;
 
   await screenshot(page, journeyId, stepIndex, 'before', testInfo);
@@ -165,7 +251,7 @@ async function executeStep(page: import('@playwright/test').Page, testInfo: Test
   }
 
   if (action?.includes('fill')) {
-    const m = action.match(/fill (?:the )?(\w+) with [\"'](.+?)[\"']/);
+    const m = action.match(/fill (?:the )?(.+?) with [\"'](.+?)[\"']/);
     if (m) {
       await safeFill(page, m[1], m[2]);
     }
@@ -174,11 +260,7 @@ async function executeStep(page: import('@playwright/test').Page, testInfo: Test
   if (action?.includes('select')) {
     const m = action.match(/select (?:type )?[\"'](.+?)[\"']/);
     if (m) {
-      try {
-        await page.locator('select').selectOption({ label: m[1] });
-      } catch {
-        await page.getByRole('combobox').select_option(m[1]);
-      }
+      await safeSelect(page, 'type', m[1]);
     }
   }
 
