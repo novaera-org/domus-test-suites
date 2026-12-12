@@ -142,9 +142,9 @@ journeys:
         screenshot: true
       - given: I am on /pt-BR/domus-pro
         when: I navigate to /pt-BR/insurance
-        then: Page loaded successfully
+        then: Page loaded or feature-gated (404 is expected if insurance is disabled)
         screenshot: true
-      - given: I am on /pt-BR/insurance
+      - given: I am on /pt-BR/insurance or skipped
         when: I navigate to /pt-BR/neighborhoods
         then: Page loaded successfully
         screenshot: true

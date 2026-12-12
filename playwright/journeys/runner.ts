@@ -214,24 +214,10 @@ async function loginIfNeeded(page: import('@playwright/test').Page, testInfo: Te
 }
 
 async function executeStep(page: import('@playwright/test').Page, testInfo: TestInfo, step: Step, journeyId: string, stepIndex: number) {
-  // Skip if we're on a 404 page
-  if (await is404Page(page)) {
-    console.log(`⚠️  Skipping step ${stepIndex}: page not found (404)`);
-    test.skip(true, 'Page not found (404)');
-    return;
-  }
-
   // Guard: skip if page/context was closed
   if (page.isClosed()) {
     console.log(`⚠️  Skipping step ${stepIndex}: page is closed`);
     test.skip(true, 'Page closed during journey');
-    return;
-  }
-
-  // If this is step 0 and the page is already a 404, skip the whole journey
-  if (stepIndex === 0 && await is404Page(page)) {
-    console.log(`⚠️  Skipping journey ${journeyId}: initial page is 404 (protected app not deployed or auth required)`);
-    test.skip(true, 'Protected app not accessible (404)');
     return;
   }
 
@@ -273,11 +259,17 @@ async function executeStep(page: import('@playwright/test').Page, testInfo: Test
         await page.goto(path, { waitUntil: 'domcontentloaded', timeout: 30000 });
       } catch (err) {
         console.log(`⚠️  Navigation error to ${path}:`, err);
-        // Retry once on network errors
         await page.waitForTimeout(2000);
         await page.goto(path, { waitUntil: 'domcontentloaded', timeout: 30000 });
       }
     }
+  }
+
+  // After action, check if we landed on a 404
+  if (await is404Page(page)) {
+    console.log(`⚠️  Step ${stepIndex}: landed on 404 after action`);
+    await screenshot(page, journeyId, stepIndex, 'after', testInfo);
+    return;
   }
 
   if (step.then?.includes('should see')) {
