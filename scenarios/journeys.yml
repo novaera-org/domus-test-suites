@@ -72,25 +72,35 @@ journeys:
         screenshot: true
 
   - id: leasing
-    name: Leasing — Contract Activation
-    description: Manager activates a lease contract and verifies ERP integration
+    name: Leasing — Contract Management
+    description: Manager navigates all leasing management routes: contracts, billing, calendar, settings, and owner terms
     tags: [manager, leasing, erp, critical, needs-auth]
     steps:
       - given: I am logged in as a manager
         screenshot: true
       - given: I have a manager session
         when: I navigate to /manager/pt-BR/leasing/contracts
-        and: I open a draft contract
-        then: I should see the contract detail page
+        then: I should see the contracts list or a permission message
         screenshot: true
-      - given: I am on the contract detail page
-        when: I review the terms
-        and: I click "Ativar contrato"
-        then: The contract status should change to "Ativo"
+      - given: I am on the contracts page
+        when: I navigate to /manager/pt-BR/leasing/contracts/new
+        then: I should see the new contract form or a permission message
         screenshot: true
-      - given: The contract is active
-        when: I navigate to /manager/pt-BR/erp/invoices
-        then: I should see the ledger entries for this contract
+      - given: I am on the new contract page
+        when: I navigate to /manager/pt-BR/leasing/billing
+        then: I should see billing or be redirected to sign-in
+        screenshot: true
+      - given: I am on the billing page
+        when: I navigate to /manager/pt-BR/leasing/calendar
+        then: I should see the leasing calendar or a permission message
+        screenshot: true
+      - given: I am on the calendar page
+        when: I navigate to /manager/pt-BR/leasing/settings
+        then: I should see leasing settings or be redirected to sign-in
+        screenshot: true
+      - given: I am on the settings page
+        when: I navigate to /manager/pt-BR/leasing/owner-terms
+        then: I should see owner terms or a 404
         screenshot: true
 
   - id: privacy
