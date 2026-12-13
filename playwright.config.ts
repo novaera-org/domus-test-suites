@@ -45,6 +45,14 @@ export default defineConfig({
       testMatch: /leasing\.journey\.ts/,
     },
     {
+      name: 'inspect-protected-journeys',
+      testMatch: /inspect-protected-journeys\.spec\.ts/,
+    },
+    {
+      name: 'inspect-list-form',
+      testMatch: /inspect-list-form\.spec\.ts/,
+    },
+    {
       name: 'privacy',
       testMatch: /privacy\.journey\.ts/,
     },

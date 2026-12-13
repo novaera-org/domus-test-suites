@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 
 test.describe('Owner Portal Journey', () => {
   test('submits property', async ({ page }) => {
-    await page.goto('/pt-BR');
+    await page.goto('/pt-BR', { waitUntil: 'domcontentloaded', timeout: 30000 });
     await page.waitForTimeout(2000);
 
     // Click Anunciar meu imóvel
@@ -11,20 +11,20 @@ test.describe('Owner Portal Journey', () => {
     await page.waitForURL(/list-property/);
     await page.waitForTimeout(2000);
 
-    // Fill CEP
-    await page.getByPlaceholder(/CEP|00000-000/i).fill('01310-100');
+    // Select city
+    await page.getByLabel(/Cidade do imóvel/i).selectOption('Demais localidades (Outra cidade / UF)');
     await page.waitForTimeout(500);
 
-    // Select region
-    await page.getByLabel(/região/i).selectOption('Mooca');
+    // Fill CEP
+    await page.getByLabel(/CEP do imóvel/i).fill('01310-100');
     await page.waitForTimeout(500);
 
     // Fill address
-    await page.getByPlaceholder(/Rua|Endereço/i).fill('Rua das Flores, 100');
+    await page.getByLabel(/Rua \/ Endereço do imóvel/i).fill('Rua das Flores, 100');
     await page.waitForTimeout(500);
 
     // Fill name
-    await page.getByPlaceholder(/nome/i).fill('João Silva');
+    await page.getByLabel(/Nome completo/i).fill('João Silva');
     await page.waitForTimeout(500);
 
     // Fill phone

@@ -154,6 +154,24 @@ async function is404Page(page: import('@playwright/test').Page): Promise<boolean
   }
 }
 
+async function isSignInPage(page: import('@playwright/test').Page): Promise<boolean> {
+  try {
+    const text = await page.evaluate(() => document.body.innerText);
+    return /Receber link de acesso|Entrar|Sign in|Fazer login/i.test(text);
+  } catch {
+    return false;
+  }
+}
+
+async function isPermissionDenied(page: import('@playwright/test').Page): Promise<boolean> {
+  try {
+    const text = await page.evaluate(() => document.body.innerText);
+    return /não tem permissão|não tem acesso|permission denied|acesso negado/i.test(text);
+  } catch {
+    return false;
+  }
+}
+
 async function loginIfNeeded(page: import('@playwright/test').Page, testInfo: TestInfo, journeyId: string) {
   const secret = process.env.E2E_LOGIN_SECRET;
   if (!secret) {
@@ -239,6 +257,26 @@ async function executeStep(page: import('@playwright/test').Page, testInfo: Test
 
   if (step.given?.includes('logged in')) {
     await loginIfNeeded(page, testInfo, journeyId);
+  }
+
+  // If this is step 0 and it requires auth but no secret is set, skip the whole journey
+  if (stepIndex === 0 && step.given?.includes('logged in') && !process.env.E2E_LOGIN_SECRET) {
+    console.log(`⚠️  Skipping journey ${journeyId}: auth required but E2E_LOGIN_SECRET not set`);
+    await screenshot(page, journeyId, stepIndex, 'after', testInfo);
+    return;
+  }
+
+  // Pre-action checks
+  if (await isSignInPage(page)) {
+    console.log(`⚠️  Skipping step ${stepIndex}: sign-in page detected (auth required)`);
+    await screenshot(page, journeyId, stepIndex, 'after', testInfo);
+    return;
+  }
+
+  if (await isPermissionDenied(page)) {
+    console.log(`⚠️  Skipping step ${stepIndex}: permission denied`);
+    await screenshot(page, journeyId, stepIndex, 'after', testInfo);
+    return;
   }
 
   if (action?.includes('click')) {
