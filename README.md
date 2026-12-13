@@ -114,6 +114,11 @@ E2E_CUSTOMER_EMAIL=e2e-customer@e2e.domustech.test
 | Manager | `/manager/pt-BR/parties/new` | 🔒 requires `E2E_LOGIN_SECRET` |
 | Manager | `/manager/pt-BR/properties/new` | 🔒 requires `E2E_LOGIN_SECRET` |
 | Manager | `/manager/pt-BR/leasing/contracts` | 🔒 requires `E2E_LOGIN_SECRET` |
+| Manager | `/manager/pt-BR/leasing/contracts/new` | 🔒 requires `E2E_LOGIN_SECRET` |
+| Manager | `/manager/pt-BR/leasing/billing` | 🔒 requires `E2E_LOGIN_SECRET` |
+| Manager | `/manager/pt-BR/leasing/calendar` | 🔒 requires `E2E_LOGIN_SECRET` |
+| Manager | `/manager/pt-BR/leasing/settings` | 🔒 requires `E2E_LOGIN_SECRET` |
+| Manager | `/manager/pt-BR/leasing/owner-terms` | 🔒 requires `E2E_LOGIN_SECRET` |
 | Manager | `/manager/pt-BR/erp/invoices` | 🔒 requires `E2E_LOGIN_SECRET` |
 
 ## Auth for protected journeys
