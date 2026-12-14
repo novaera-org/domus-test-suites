@@ -40,11 +40,19 @@ export default defineConfig({
     {
       name: 'manager-cadastros',
       testMatch: /manager-cadastros\.journey\.ts/,
+      use: { locale: 'pt-BR', timezoneId: 'America/Sao_Paulo' },
     },
     {
       name: 'leasing',
-      testMatch: /leasing\.journey\.ts/,
+      testMatch: /\/leasing\.journey\.ts$/,
+      use: { locale: 'pt-BR', timezoneId: 'America/Sao_Paulo' },
     },
+    // Manager journeys: São Paulo dates, as the screens and the API compute them.
+    ...['leasing-operations', 'erp', 'crm', 'manager-settings'].map((name) => ({
+      name,
+      testMatch: new RegExp(`/${name}\\.journey\\.ts$`),
+      use: { locale: 'pt-BR', timezoneId: 'America/Sao_Paulo' },
+    })),
     {
       name: 'privacy',
       testMatch: /privacy\.journey\.ts/,
