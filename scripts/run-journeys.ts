@@ -78,7 +78,7 @@ async function main() {
   console.log('='.repeat(60) + '\n');
 
   if (generateHtml) {
-    buildHtmlReport(results);
+    buildHtmlReport();
   }
 
   process.exit(failed > 0 ? 1 : 0);

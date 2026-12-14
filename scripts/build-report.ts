@@ -22,7 +22,7 @@ function listScreenshots(journeyId: string): string[] {
   return readdirSync(dir).sort().map((f) => join(dir, f));
 }
 
-function buildHtmlReport() {
+export function buildHtmlReport() {
   const reportPath = join(process.cwd(), 'playwright', 'reports', 'visual-report.html');
   const screenshotsBase = join('playwright', 'reports', 'screenshots');
 
@@ -103,4 +103,7 @@ function buildHtmlReport() {
   console.log(`\n📊 Report generated: file://${out}\n`);
 }
 
-buildHtmlReport();
+// Run directly (npx tsx scripts/build-report.ts); stay quiet when imported by run-journeys.
+if (require.main === module) {
+  buildHtmlReport();
+}
