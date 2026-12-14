@@ -99,7 +99,12 @@ test.describe('Owner Portal Journey', () => {
       // A draft left by an earlier run resumes at its furthest step; the owner goes back through the progress bar.
       if (!(await step2.isVisible())) await progress.getByRole('button', { name: /^Etapa 2 de 4/ }).click();
       await expect(step2).toBeVisible();
-      await page.getByText('Alugar e Vender', { exact: true }).click();
+      // A click before the step hydrates does nothing: repeat it until the sale and rent fields show.
+      await expect(async () => {
+        await page.getByText('Alugar e Vender', { exact: true }).click({ timeout: 2_000 });
+        await expect(page.getByLabel('Valor de venda pretendido (R$)')).toBeVisible({ timeout: 2_000 });
+        await expect(page.getByLabel('Aluguel pretendido (R$)')).toBeVisible({ timeout: 2_000 });
+      }).toPass({ timeout: 30_000 });
       await page.getByLabel('Tipo do imóvel').selectOption('apartment');
       await page.getByLabel('Metragem (m²)').fill('62');
       await page.getByLabel('Dormitórios').fill('2');

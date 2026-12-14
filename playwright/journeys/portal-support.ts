@@ -28,7 +28,8 @@ export class Journey {
 
 /** Opens a URL and requires an answer below 400. */
 export async function open(page: Page, url: string): Promise<void> {
-  const response = await page.goto(url, { waitUntil: 'domcontentloaded' });
+  // "load" waits for the page scripts: a field typed in before hydration would be reset by it.
+  const response = await page.goto(url, { waitUntil: 'load' });
   expect(response?.status(), `HTTP status of ${url}`).toBeLessThan(400);
 }
 
