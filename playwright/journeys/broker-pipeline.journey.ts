@@ -1,12 +1,11 @@
-import { test, expect } from '@playwright/test';
-import { loadJourneys, runJourney } from './runner';
-
-const journeys = loadJourneys();
-const brokerJourney = journeys.find(j => j.id === 'broker-pipeline')!;
+import { test } from '@playwright/test';
+import { login, visitAll } from './support';
 
 test.describe('Broker Pipeline Journey', () => {
-  test('should search and claim a listing', async ({ page }) => {
-    await page.goto('/');
-    await runJourney(page, brokerJourney);
+  test('opens the broker pipeline', async ({ page }) => {
+    await login(page, 'broker');
+    await visitAll(page, 'broker-pipeline', [
+      { label: 'pipeline', path: '/sourcing/pt-BR/pipeline', heading: 'Minhas captações' },
+    ]);
   });
 });

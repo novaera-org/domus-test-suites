@@ -1,12 +1,11 @@
-import { test, expect } from '@playwright/test';
-import { loadJourneys, runJourney } from './runner';
+import { test } from '@playwright/test';
+import { visitAll } from './support';
 
-const journeys = loadJourneys();
-const privacyJourney = journeys.find(j => j.id === 'privacy')!;
-
+// The site has no self-service LGPD request form; the journey covers the public privacy policy.
 test.describe('Privacy Journey', () => {
-  test('should submit LGPD request and verify anonymization', async ({ page }) => {
-    await page.goto('/');
-    await runJourney(page, privacyJourney);
+  test('opens the privacy policy', async ({ page }) => {
+    await visitAll(page, 'privacy', [
+      { label: 'privacy policy', path: '/pt-BR/privacy', heading: 'Política de privacidade' },
+    ]);
   });
 });

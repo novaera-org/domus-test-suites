@@ -13,13 +13,14 @@ export default defineConfig({
   retries: process.env.CI ? 2 : 0,
   workers: 1,
   reporter: [
+    ['line'],
     ['html', { outputFolder: 'playwright/reports/html-report', open: 'never' }],
     ['json', { outputFile: 'playwright/reports/results.json' }],
   ],
   use: {
     baseURL: BASE_URL,
     trace: 'on-first-retry',
-    screenshot: 'only-on-failure',
+    screenshot: 'always',
     video: 'retain-on-failure',
     viewport: { width: 1440, height: 900 },
   },
@@ -43,6 +44,10 @@ export default defineConfig({
     {
       name: 'privacy',
       testMatch: /privacy\.journey\.ts/,
+    },
+    {
+      name: 'public-pages',
+      testMatch: /public-pages\.journey\.ts/,
     },
   ],
 });

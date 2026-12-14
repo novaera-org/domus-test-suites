@@ -8,13 +8,14 @@
     "test:headed": "playwright test --headed",
     "test:debug": "playwright test --debug",
     "test:report": "playwright show-report playwright/reports",
-    "journeys": "tsx scripts/run-journeys.ts",
-    "journeys:html": "tsx scripts/run-journeys.ts --html",
+    "journeys": "playwright test",
+    "journeys:html": "playwright test; status=$?; tsx scripts/build-report.ts; exit $status",
     "screenshots": "tsx scripts/capture-screenshots.ts",
-    "report:build": "tsx scripts/build-report.ts"
+    "report:build": "tsx scripts/build-report.ts",
+    "test:visual": "playwright test --reporter=line && tsx scripts/build-report.ts"
   },
   "devDependencies": {
-    "@playwright/test": "^1.49.0",
+    "@playwright/test": "1.65.1",
     "@types/node": "^22.0.0",
     "@types/yaml": "^1.9.4",
     "tsx": "^4.7.0",

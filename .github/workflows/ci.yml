@@ -20,9 +20,11 @@ jobs:
       - name: Install Playwright browsers
         run: npx playwright install --with-deps chromium
       - name: Run journeys
-        run: npm run journeys:html
+        run: npx playwright test
         env:
           DOMUS_DEV_URL: https://domustech-app-dev.vercel.app
+          E2E_IDENTITY_URL: https://domus-identity.vercel.app
+          E2E_LOGIN_SECRET: ${{ secrets.E2E_LOGIN_SECRET }}
       - name: Upload report
         uses: actions/upload-artifact@v4
         if: always()
