@@ -7,13 +7,10 @@ Visual BDD journey tests and E2E test suites for all Domus Tech modules.
 - **Playwright journey tests** — BDD-style scenarios for the main user flows
 - **Screenshots at every step** — automatic capture before/after each step
 - **HTML reports** — self-contained visual evidence of test execution
-- **6 journeys:**
-  1. Owner Portal — Submit Property
-  2. Broker Pipeline — Search and Claim
-  3. Manager Cadastros — Create Person and Property
-  4. Leasing — Contract Activation and ERP
-  5. Privacy — LGPD Data Request
-  6. Public Pages — Smoke Test of all public pt-BR routes
+- **Journeys:** broker portal (feed, claim, pipeline, portal search, account, sign-out, pages before
+  sign-in), public site (catalog and filters, property detail, neighborhoods, city guide, tools and
+  guides, institutional pages, menus, language, feature-gated pages), owner listing flow, privacy,
+  Manager cadastros and leasing. See the coverage tables below.
 
 ## Structure
 
@@ -42,9 +39,12 @@ scripts/devbox.sh run -- npx playwright test --reporter=line
 scripts/devbox.sh run -- npx playwright test --project=owner-portal --reporter=line
 scripts/devbox.sh run -- npx playwright test --project=privacy --reporter=line
 scripts/devbox.sh run -- npx playwright test --project=public-pages --reporter=line
+scripts/devbox.sh run -- npx playwright test --project=site-catalog --reporter=line
+scripts/devbox.sh run -- npx playwright test --project=site-guides --reporter=line
+scripts/devbox.sh run -- npx playwright test --project=sourcing-public --reporter=line
 
 # run protected journeys (requires E2E_LOGIN_SECRET)
-scripts/devbox.sh run -- npx playwright test --project=broker-pipeline --reporter=line
+scripts/devbox.sh run -- npx playwright test --project=broker-portal --reporter=line
 scripts/devbox.sh run -- npx playwright test --project=manager-cadastros --reporter=line
 scripts/devbox.sh run -- npx playwright test --project=leasing --reporter=line
 ```
@@ -78,38 +78,70 @@ E2E_CUSTOMER_EMAIL=e2e-customer@e2e.domustech.test
 
 ## Coverage
 
-### Public routes (all smoke-tested by `public-pages`)
+### Broker portal (Domus Sourcing, `/sourcing/pt-BR`)
 
-| Route | Status |
-|-------|--------|
-| `/pt-BR/` | ✅ covered |
-| `/pt-BR/about` | ✅ covered |
-| `/pt-BR/account/terms` | ✅ covered |
-| `/pt-BR/account/verify` | ✅ covered |
-| `/pt-BR/brokers` | ✅ covered |
-| `/pt-BR/buying-guide` | ✅ covered |
-| `/pt-BR/city` | ✅ covered |
-| `/pt-BR/domus-pro` | ✅ covered |
-| `/pt-BR/insurance` | ⚠️ 404 — feature flag `insurance` is disabled |
-| `/pt-BR/list-property` | ✅ covered |
-| `/pt-BR/neighborhoods` | ✅ covered |
-| `/pt-BR/neighborhoods/mooca` | ⚠️ 404 — feature-gated or missing slug |
-| `/pt-BR/owner-portal` | ✅ covered |
-| `/pt-BR/owner-portal/thanks` | ✅ covered |
-| `/pt-BR/privacy` | ✅ covered |
-| `/pt-BR/properties` | ✅ covered |
-| `/pt-BR/renting-guide` | ✅ covered |
-| `/pt-BR/retrofit` | ✅ covered |
-| `/pt-BR/simulador-retrofit` | ⚠️ 404 — feature-gated (`retrofit_simulator`) |
-| `/pt-BR/tools/financing` | ✅ covered |
-| `/pt-BR/tools/rent-adjustment` | ✅ covered |
-| `/pt-BR/valuation` | ⚠️ 404 — feature-gated (`valuation`) |
+Expected values come from the broker API the pages read (`/sourcing/api/v1/...`), never from the page.
 
-### Protected routes (require auth + deploy)
+| Page | Journey (project) | What is checked |
+|------|-------------------|-----------------|
+| `/` (landing) | `sourcing-public` | h1, links to the owner form, the search and the feed |
+| `/sign-in` | `sourcing-public` | magic link for an address without account shows the neutral "sent" text |
+| `/sign-in/verify` | `sourcing-public` | without a token: "Link inválido ou expirado" |
+| `/listings`, `/search`, `/pipeline`, `/account` signed out | `sourcing-public` | each one lands on `/sign-in` |
+| Language switch | `sourcing-public` | pt-BR to en and back, h1 in each language |
+| `/privacy`, `/privacy/request` | `sourcing-public` | policy h1 and contact; request form options and fields (not submitted) |
+| `/remove-data`, `/unsubscribe` | `sourcing-public` | an invalid link is refused with the exact message |
+| `/verify-contact` | `sourcing-public` | form with the e-mail and SMS channels |
+| `/list-property` | `sourcing-public` | hands the owner to the public site form |
+| `/listings` | `broker-portal` (`broker-feed`) | nav per flags, cards equal to `GET listings`; filters rent, apartment, price (empty state) |
+| `/listings/[id]` | `broker-portal` (`broker-feed`) | claim of an open listing ("Quero captar (n)"), owner contact, status moved to Contatado with a note, reload |
+| `/pipeline` | `broker-portal` | every status section equals `GET pipeline`: count, titles, kind badge |
+| `/search` (flag `scraped_search`) | `broker-portal` (`broker-search`) | default focus, rent, bedrooms, unknown word (empty state), clear; results equal `GET scraped-listings`; flag off: no nav link and 404 |
+| `/search/[id]` | `broker-portal` (`broker-search`) | h1 and original link from the API, status moved with a note, history entry after reload |
+| `/account` | `broker-portal` (`broker-account`) | h1 = broker name, region checkboxes = `GET regions`, toggle saved and restored |
+| `/account/privacy` | `broker-portal` (`broker-account`) | export download carries the broker e-mail; deletion refused for a wrong e-mail |
+| `/admin`, `/admin/*` | `broker-portal` (`broker-account`) | the e2e broker is not an admin (`admin/overview` 403): every admin page sends it to the feed, no Admin link |
+| Account menu and sign-out | `broker-portal` (`broker-account`) | menu items, "Sair" lands on `/sign-in`, `GET me` 401, `/pipeline` sends to sign-in |
+
+Not covered, on purpose: "Ver telefone" on a portal listing (it reveals a real third party's phone),
+submitting the privacy request (it creates a request and sends a code), `/brand` (404 outside
+development builds), saved searches (the portal has no such feature).
+
+The claim is permanent: each run claims one more owner listing that is still open to the e2e broker.
+When the dev feed has none left, the step fails and says so; a new owner listing must be approved in
+`/sourcing/pt-BR/admin/review` by a portal admin.
+
+### Public site (`/pt-BR`)
+
+City, neighborhoods and listings differ per tenant: they are read from the pages and the public
+tenant settings, never written in the tests.
+
+| Page | Journey (project) | What is checked |
+|------|-------------------|-----------------|
+| `/` | `site-catalog`, `public-pages` | h1 with tenant city and name; home search for rent; header menus (every link answers 200) |
+| `/properties` | `site-catalog` | count = cards; filters sale, rent, each type (every listing under exactly one), neighborhood, sale price band, 2+ bedrooms, 1+ parking: each shows exactly the matching cards; empty state |
+| `/properties/[slug]` | `site-catalog` | h1, rent and facts equal the card, photo counter and next photo, back to the catalog |
+| `/neighborhoods` | `site-guides` (`site-territory`) | h1 count = listed neighborhoods |
+| `/neighborhoods/[slug]` | `site-guides` (`site-territory`) | report heading, the four tabs, "Alugar em" opens the catalog filtered to it |
+| `/city` | `site-guides` (`site-territory`) | h1, map view to satellite, zoom, map point chips, neighborhood count |
+| `/tools/financing` | `site-guides` (`site-tools`) | SAC and Price figures computed by the test |
+| `/tools/rent-adjustment` | `site-guides` (`site-tools`) | IPCA result computed from the SGS 433 series |
+| `/renting-guide` | `site-guides` (`site-tools`) | h1, steps and FAQ, link to the rent tool |
+| `/buying-guide` | `site-guides` (`site-tools`) | ITBI at the rate the page states, total, financing simulator |
+| `/list-property` | `owner-portal` | visitor: step 1 then e-mail sign-in (invalid e-mail refused, back keeps data); owner: steps 1 to 4 |
+| `/owner-portal`, `/owner-portal/thanks` | `owner-portal` | without session back to step 1 with the notice; DTU protocol, title and status checked in the customer API |
+| `/account/verify`, `/account/terms` | `public-pages` | h1 and content |
+| `/about`, `/brokers`, `/domus-pro`, `/retrofit`, `/privacy` | `public-pages`, `privacy` | h1 and the page's own content; brokers page leads to the broker sign-in |
+| `/en` | `public-pages` (`public-navigation`) | language switch to English and back, `lang` and h1 |
+| `/insurance`, `/valuation`, `/simulador-retrofit` and every other flagged page | `public-pages` (`public-features`) | 200 when the tenant feature is on, exactly 404 with the not-found page when off |
+
+Not covered, on purpose: photo upload in the owner flow (Vercel Blob challenges CI runner addresses,
+founder decision 2026-11-27); sending the owner sign-in link (protected by a captcha).
+
+### Manager (require auth + deploy)
 
 | App | Route | Status |
 |-----|-------|--------|
-| Sourcing | `/sourcing/pt-BR/pipeline` | 🔒 requires `E2E_LOGIN_SECRET` |
 | Manager | `/manager/pt-BR/parties/new` | 🔒 requires `E2E_LOGIN_SECRET` |
 | Manager | `/manager/pt-BR/properties/new` | 🔒 requires `E2E_LOGIN_SECRET` |
 | Manager | `/manager/pt-BR/leasing/contracts` | 🔒 requires `E2E_LOGIN_SECRET` |
@@ -125,8 +157,8 @@ E2E_CUSTOMER_EMAIL=e2e-customer@e2e.domustech.test
 session cookie on the dev gateway origin, which serves the site, `/manager` and `/sourcing`.
 
 Identity test sessions know two account types, `broker` and `customer`. The protected journeys
-(`broker-pipeline`, `manager-cadastros`, `leasing`) sign in as the e2e broker, which holds the
-Manager modules.
+(`broker-portal`, `manager-cadastros`, `leasing`) sign in as the e2e broker, which holds the
+Manager modules; `owner-portal` signs in as the e2e owner (customer).
 
 Without `E2E_LOGIN_SECRET` the protected journeys fail; they are never skipped. Each page step checks
 the HTTP status, that no sign-in page came back, and the exact h1 of the page.

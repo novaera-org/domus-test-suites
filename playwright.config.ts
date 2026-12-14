@@ -30,8 +30,12 @@ export default defineConfig({
       testMatch: /owner-portal\.journey\.ts/,
     },
     {
-      name: 'broker-pipeline',
-      testMatch: /broker-pipeline\.journey\.ts/,
+      name: 'broker-portal',
+      testMatch: /broker-(portal|search)\.journey\.ts/,
+    },
+    {
+      name: 'sourcing-public',
+      testMatch: /sourcing-public\.journey\.ts/,
     },
     {
       name: 'manager-cadastros',
@@ -48,6 +52,14 @@ export default defineConfig({
     {
       name: 'public-pages',
       testMatch: /public-pages\.journey\.ts/,
+    },
+    {
+      name: 'site-catalog',
+      testMatch: /site-catalog\.journey\.ts/,
+    },
+    {
+      name: 'site-guides',
+      testMatch: /site-guides\.journey\.ts/,
     },
   ],
 });
