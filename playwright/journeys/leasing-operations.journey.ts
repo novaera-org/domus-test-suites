@@ -39,7 +39,7 @@ async function calendar(page: Page, cam: Camera, api: ManagerApi) {
   await cam.open('calendar', `${m}/leasing/calendar`, 'Agenda de cobranças');
   await page.getByLabel('De', { exact: true }).fill(`${d.first}-01`);
   await page.getByLabel('Até', { exact: true }).fill(lastDay(d.current));
-  await page.getByLabel('Contrato', { exact: true }).selectOption(contractId);
+  await page.getByRole('combobox', { name: 'Contrato', exact: true }).selectOption(contractId);
   const rows = page.locator('tbody tr');
   await expect(rows).toHaveCount(1);
   await expect(rows.first().getByRole('cell')).toHaveText(

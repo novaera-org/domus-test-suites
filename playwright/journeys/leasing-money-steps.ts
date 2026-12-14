@@ -56,8 +56,8 @@ export async function receiptAllocationRefundInUi(page: Page, cam: Camera, api: 
   const receiptId = (await contractDetail(api, contractId)).receipts.find((r) => r.evidence_ref === evidence)!.id;
   await test.step('apply R$ 300,00 more of the credit', async () => {
     const allocation = form(page, 'Aplicação de recebimento');
-    await allocation.getByLabel('Recebimento', { exact: true }).selectOption(receiptId);
-    await allocation.getByLabel('Cobrança', { exact: true }).selectOption(first.id);
+    await allocation.getByRole('combobox', { name: 'Recebimento', exact: true }).selectOption(receiptId);
+    await allocation.getByRole('combobox', { name: 'Cobrança', exact: true }).selectOption(first.id);
     await allocation.getByLabel('Valor').fill('300,00');
     await allocation.getByRole('button', { name: 'Registrar' }).click();
     await expect(credit).toHaveText(amount('200,00'));
@@ -72,7 +72,7 @@ export async function receiptAllocationRefundInUi(page: Page, cam: Camera, api: 
   await test.step('refund the R$ 200,00 credit', async () => {
     const refundEvidence = randomUUID();
     const refund = form(page, 'Devolução');
-    await refund.getByLabel('Recebimento', { exact: true }).selectOption(receiptId);
+    await refund.getByRole('combobox', { name: 'Recebimento', exact: true }).selectOption(receiptId);
     await refund.getByLabel('Valor').fill('200,00');
     await refund.getByLabel('Data da devolução').fill(d.today);
     await refund.getByLabel('Evidência').fill(refundEvidence);
@@ -88,7 +88,7 @@ export async function deductionAndReversalInUi(page: Page, cam: Camera, api: Man
   const d = leasingDates();
   await test.step('owner deduction', async () => {
     const deduction = form(page, 'Dedução do locador');
-    await deduction.getByLabel('Tipo de dedução').selectOption({ label: 'Despesa do locador' });
+    await deduction.getByRole('combobox', { name: 'Tipo de dedução', exact: true }).selectOption({ label: 'Despesa do locador' });
     await deduction.getByLabel('Competência').fill(d.first);
     await deduction.getByLabel('Data da despesa').fill(d.today);
     await deduction.getByLabel('Valor').fill('150,00');
@@ -101,10 +101,10 @@ export async function deductionAndReversalInUi(page: Page, cam: Camera, api: Man
   await test.step('reverse the duplicated charge', async () => {
     const duplicated = rentCharge(await contractDetail(api, contractId), d.second);
     const reversal = form(page, 'Estorno');
-    await reversal.getByLabel('Tipo de alvo', { exact: true }).selectOption({ label: 'Cobrança' });
-    await reversal.getByLabel('Alvo', { exact: true }).selectOption(duplicated.id);
+    await reversal.getByRole('combobox', { name: 'Tipo de alvo', exact: true }).selectOption({ label: 'Cobrança' });
+    await reversal.getByRole('combobox', { name: 'Alvo', exact: true }).selectOption(duplicated.id);
     await reversal.getByLabel('Data da correção').fill(d.today);
-    await reversal.getByLabel('Motivo').selectOption({ label: 'Duplicado' });
+    await reversal.getByRole('combobox', { name: 'Motivo', exact: true }).selectOption({ label: 'Duplicado' });
     await reversal.getByLabel('Evidência').fill(randomUUID());
     await reversal.getByRole('button', { name: 'Registrar' }).click();
     await expect(history(page, 'Estornos')).toContainText(`Cobrança ${duplicated.id} (Duplicado)`);
@@ -181,7 +181,7 @@ export async function statementAndPayoutInUi(page: Page, cam: Camera, api: Manag
     const statementId = (await contractDetail(api, contractId)).statements[0].id;
     const payout = form(page, 'Repasse');
     await expect(payout).toContainText(/Disponível para repasse: R\$\s?1\.020,00/);
-    await payout.getByLabel('Extrato').selectOption(statementId);
+    await payout.getByRole('combobox', { name: 'Extrato', exact: true }).selectOption(statementId);
     await payout.getByLabel('Data do pagamento').fill(d.today);
     await payout.getByLabel('Valor').fill('1.020,00');
     await payout.getByLabel('Evidência').fill(randomUUID());

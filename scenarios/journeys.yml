@@ -6,9 +6,17 @@ journeys:
   - id: broker-pipeline
     name: Broker Pipeline
   - id: manager-cadastros
-    name: Manager — Person and Property Forms
+    name: Manager — People and Properties
   - id: leasing
-    name: Leasing — Management Pages
+    name: Leasing — Contract to Payout and End
+  - id: leasing-operations
+    name: Leasing — Billing, Calendar and Settings
+  - id: erp
+    name: ERP — Accounts, Journal, Invoices and Periods
+  - id: crm
+    name: CRM — Leads, Agenda and Team
+  - id: manager-settings
+    name: Manager — Home, Brand, Neighborhoods and Publications
   - id: privacy
     name: Privacy Policy
   - id: public-pages

@@ -60,7 +60,7 @@ export async function addGuarantorInUi(page: Page, cam: Camera, api: ManagerApi,
   const guarantees = panel(page, 'Garantias');
   await expect(guarantees.getByText('Nenhuma garantia registrada.')).toBeVisible();
   await expect(guarantees.getByRole('heading', { name: 'Nova garantia: Fiador' })).toBeVisible();
-  await guarantees.getByRole('searchbox', { name: 'Buscar fiador por nome' }).fill(f.guarantor);
+  await guarantees.getByRole('searchbox', { name: 'Buscar fiador por nome' }).fill(f.guarantorEmail);
   await guarantees.getByRole('listitem').filter({ hasText: f.guarantor }).getByRole('button', { name: 'Escolher' }).click();
   await expect(guarantees.getByText(f.guarantor, { exact: true })).toBeVisible();
   await cam.snap('guarantor chosen');

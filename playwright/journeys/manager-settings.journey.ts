@@ -16,12 +16,14 @@ async function homeAndBrand(page: Page, cam: Camera, api: ManagerApi) {
   const before = (await api.get<Brand>('tenants/me')).body;
   await expect(page.getByLabel('Cor primária')).toHaveValue(before.primary_color);
   await expect(page.getByLabel('Cor secundária')).toHaveValue(before.secondary_color);
+  // Only the tenant owner edits the brand; the e2e broker is a member, so the save is refused and nothing changes.
   await page.getByRole('button', { name: 'Salvar', exact: true }).click();
-  await expect(page.getByText('Marca atualizada.')).toBeVisible();
+  await expect(page.getByText('Sem permissão para editar a marca.')).toBeVisible();
+  await expect(page.getByText('Marca atualizada.')).toHaveCount(0);
   expect((await api.get<Brand>('tenants/me')).body).toMatchObject({
     primary_color: before.primary_color, secondary_color: before.secondary_color, logo_url: before.logo_url,
   });
-  await cam.snap('brand saved');
+  await cam.snap('brand save refused for a member');
 }
 
 async function neighborhoods(page: Page, cam: Camera, api: ManagerApi) {
