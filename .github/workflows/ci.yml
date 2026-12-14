@@ -23,6 +23,8 @@ jobs:
         run: npm run journeys:html
         env:
           DOMUS_DEV_URL: https://domustech-app-dev.vercel.app
+          E2E_IDENTITY_URL: https://domus-identity.vercel.app
+          E2E_LOGIN_SECRET: ${{ secrets.E2E_LOGIN_SECRET }}
       - name: Upload report
         uses: actions/upload-artifact@v4
         if: always()
