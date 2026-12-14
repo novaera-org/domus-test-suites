@@ -156,8 +156,10 @@ async function is404Page(page: import('@playwright/test').Page): Promise<boolean
 
 async function isSignInPage(page: import('@playwright/test').Page): Promise<boolean> {
   try {
+    // Only the sign-in form itself: the site header shows an "Entrar" link on every public page.
+    if (/\/(sign-in|login|entrar)(\/|\?|$)/.test(new URL(page.url()).pathname)) return true;
     const text = await page.evaluate(() => document.body.innerText);
-    return /Receber link de acesso|Entrar|Sign in|Fazer login/i.test(text);
+    return /Receber link de acesso/i.test(text);
   } catch {
     return false;
   }
@@ -189,10 +191,11 @@ async function loginIfNeeded(page: import('@playwright/test').Page, testInfo: Te
     email = process.env.E2E_BROKER_EMAIL || 'e2e-broker@e2e.domustech.test';
     accountType = 'broker';
   } else if (journeyId === 'manager-cadastros' || journeyId === 'leasing') {
-    email = process.env.E2E_MANAGER_EMAIL || 'e2e-manager@e2e.domustech.test';
-    accountType = 'manager';
+    // Identity test sessions only know broker and customer; the e2e broker holds the Manager modules.
+    email = process.env.E2E_MANAGER_EMAIL || 'e2e-broker@e2e.domustech.test';
+    accountType = 'broker';
   } else {
-    email = process.env.E2E_CUSTOMER_EMAIL || 'e2e-customer@e2e.domustech.test';
+    email = process.env.E2E_CUSTOMER_EMAIL || 'e2e-owner@e2e.domustech.test';
     accountType = 'customer';
   }
 
@@ -209,8 +212,7 @@ async function loginIfNeeded(page: import('@playwright/test').Page, testInfo: Te
     }
 
     if (!response.ok) {
-      console.log(`⚠️  Test session failed: HTTP ${response.status}`);
-      return;
+      throw new Error(`identity test session failed: HTTP ${response.status} ${await response.text()}`);
     }
 
     const session = await response.json() as { token: string; expires_at: string; user_id: string; account_type: string };
@@ -239,7 +241,7 @@ async function loginIfNeeded(page: import('@playwright/test').Page, testInfo: Te
 
     console.log(`✅ Logged in as ${email} (${accountType})`);
   } catch (err) {
-    console.log('⚠️  Auth error:', err);
+    throw new Error(`login for ${journeyId} failed: ${err instanceof Error ? err.message : String(err)}`);
   }
 }
 
@@ -267,16 +269,15 @@ async function executeStep(page: import('@playwright/test').Page, testInfo: Test
   }
 
   // Pre-action checks
+  // A protected page that shows the sign-in form or a permission error is a failure, not a skip.
   if (await isSignInPage(page)) {
-    console.log(`⚠️  Skipping step ${stepIndex}: sign-in page detected (auth required)`);
     await screenshot(page, journeyId, stepIndex, 'after', testInfo);
-    return;
+    throw new Error(`step ${stepIndex} of ${journeyId}: sign-in page shown at ${page.url()}`);
   }
 
   if (await isPermissionDenied(page)) {
-    console.log(`⚠️  Skipping step ${stepIndex}: permission denied`);
     await screenshot(page, journeyId, stepIndex, 'after', testInfo);
-    return;
+    throw new Error(`step ${stepIndex} of ${journeyId}: permission denied at ${page.url()}`);
   }
 
   if (action?.includes('click')) {
