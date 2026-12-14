@@ -1,10 +1,18 @@
 # Journeys of the visual suite. The steps and their checks live in playwright/journeys/*.journey.ts;
 # this list only names each journey for scripts/build-report.ts (screenshots/<id>/).
 journeys:
+  - id: owner-visitor
+    name: Owner Portal — Visitor Sign-in Prompt
   - id: owner-portal
-    name: Owner Portal — List Property
-  - id: broker-pipeline
-    name: Broker Pipeline
+    name: Owner Portal — List Property (Steps 1 to 4)
+  - id: broker-feed
+    name: Broker Portal — Feed, Claim and Pipeline
+  - id: broker-search
+    name: Broker Portal — Portal Search and Pipeline
+  - id: broker-account
+    name: Broker Portal — Account, My Data, Admin and Sign-out
+  - id: sourcing-public
+    name: Broker Portal — Before Sign-in
   - id: manager-cadastros
     name: Manager — Person and Property Forms
   - id: leasing
@@ -13,3 +21,13 @@ journeys:
     name: Privacy Policy
   - id: public-pages
     name: Public Pages
+  - id: public-navigation
+    name: Public Site — Header Menus and Language
+  - id: public-features
+    name: Public Site — Feature-gated Pages
+  - id: site-catalog
+    name: Public Site — Catalog, Filters and Property Detail
+  - id: site-territory
+    name: Public Site — Neighborhoods and City Guide
+  - id: site-tools
+    name: Public Site — Tools and Guides
