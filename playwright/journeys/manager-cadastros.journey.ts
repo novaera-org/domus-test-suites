@@ -1,14 +1,15 @@
-import { test, expect } from '@playwright/test';
-import { loadJourneys, executeStep } from './runner';
+import { test } from '@playwright/test';
+import { login, visitAll } from './support';
 
-const journeys = loadJourneys();
-const journey = journeys.find((j) => j.id === 'manager-cadastros')!;
+const m = '/manager/pt-BR';
 
+// Opens the forms only: creating people and properties is covered by the workspace dev E2E suite.
 test.describe('Manager Cadastros Journey', () => {
-  test('creates person and property', async ({ page }) => {
-    await page.goto('/');
-    for (let i = 0; i < journey.steps.length; i++) {
-      await executeStep(page, test.info, journey.steps[i], journey.id, i);
-    }
+  test('opens the person and property forms', async ({ page }) => {
+    await login(page, 'broker');
+    await visitAll(page, 'manager-cadastros', [
+      { label: 'new person', path: `${m}/parties/new`, heading: 'Nova pessoa' },
+      { label: 'new property', path: `${m}/properties/new`, heading: 'Novo imóvel' },
+    ]);
   });
 });

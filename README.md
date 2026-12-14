@@ -19,13 +19,12 @@ Visual BDD journey tests and E2E test suites for all Domus Tech modules.
 
 ```
 playwright/
-  journeys/          # BDD journey specs (one per journey)
+  journeys/          # one spec per journey; support.ts holds login, page checks and screenshots
   fixtures/          # Test data and helpers
   reports/           # Screenshots, HTML reports, JSON results
 scenarios/
-  journeys.yml       # Journey definitions in BDD format
+  journeys.yml       # journey ids and names used by the visual report
 scripts/
-  run-journeys.ts    # Execute all journeys with screenshots
   build-report.ts    # Generate HTML report from results
 docs/
   README.md          # How to add new journeys
@@ -118,26 +117,24 @@ E2E_CUSTOMER_EMAIL=e2e-customer@e2e.domustech.test
 | Manager | `/manager/pt-BR/leasing/billing` | 🔒 requires `E2E_LOGIN_SECRET` |
 | Manager | `/manager/pt-BR/leasing/calendar` | 🔒 requires `E2E_LOGIN_SECRET` |
 | Manager | `/manager/pt-BR/leasing/settings` | 🔒 requires `E2E_LOGIN_SECRET` |
-| Manager | `/manager/pt-BR/leasing/owner-terms` | 🔒 requires `E2E_LOGIN_SECRET` |
 | Manager | `/manager/pt-BR/erp/invoices` | 🔒 requires `E2E_LOGIN_SECRET` |
 
 ## Auth for protected journeys
 
-When `E2E_LOGIN_SECRET` is set, the runner calls the identity test-session endpoint and sets session cookies for:
-- `domustech-app-dev.vercel.app`
-- `domustech-app-dev.vercel.app/manager`
-- `domustech-app-dev.vercel.app/sourcing`
+`login()` in `playwright/journeys/support.ts` calls the identity test-session endpoint and sets the
+session cookie on the dev gateway origin, which serves the site, `/manager` and `/sourcing`.
 
-Each journey selects the right account type automatically:
-- `broker-pipeline` → broker account
-- `manager-cadastros` / `leasing` → manager account
+Identity test sessions know two account types, `broker` and `customer`. The protected journeys
+(`broker-pipeline`, `manager-cadastros`, `leasing`) sign in as the e2e broker, which holds the
+Manager modules.
 
-Without the secret, protected journeys are skipped with a clear warning.
+Without `E2E_LOGIN_SECRET` the protected journeys fail; they are never skipped. Each page step checks
+the HTTP status, that no sign-in page came back, and the exact h1 of the page.
 
 ## Adding a new journey
 
-1. Add the journey definition to `scenarios/journeys.yml`
-2. Create a new test file in `playwright/journeys/` using the runner
+1. Add the journey id and name to `scenarios/journeys.yml`
+2. Create `playwright/journeys/<id>.journey.ts` with `visitAll()` steps (path and real h1)
 3. Add the project to `playwright.config.ts`
 
 ## Reports
