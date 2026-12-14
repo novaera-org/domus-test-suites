@@ -132,7 +132,10 @@ test.describe('Broker Portal Journey', () => {
 
     await j.step('account regions restored', async () => {
       await page.reload();
-      await page.getByRole('checkbox', { name: first.name, exact: true }).click();
+      // Wait for the saved regions to load before the click, or it toggles the empty list.
+      const box = page.getByRole('checkbox', { name: first.name, exact: true });
+      await expect(box).toBeChecked({ checked: !original.includes(first.id) });
+      await box.click();
       await page.getByRole('button', { name: 'Salvar', exact: true }).click();
       await expect(page.getByRole('status')).toHaveText('Salvo.');
       expect([...(await brokerRead<{ region_ids: number[] }>(page, 'me')).region_ids].sort()).toEqual(original);

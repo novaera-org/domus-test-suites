@@ -67,8 +67,11 @@ test.describe('Public Pages Journey', () => {
       const menu = menus.nth(index);
       const label = (await menu.innerText()).trim();
       await j.step(`header menu ${label}`, async () => {
-        await menu.click();
-        await expect(menu).toHaveAttribute('aria-expanded', 'true');
+        // A click before the page hydrates does nothing: repeat it until the menu opens.
+        await expect(async () => {
+          await menu.click({ timeout: 2_000 });
+          await expect(menu).toHaveAttribute('aria-expanded', 'true', { timeout: 2_000 });
+        }).toPass({ timeout: 30_000 });
         const panel = page.locator(`#${await menu.getAttribute('aria-controls')}`);
         const links = panel.getByRole('link');
         await expect(links.first()).toBeVisible();
