@@ -20,7 +20,7 @@ jobs:
       - name: Install Playwright browsers
         run: npx playwright install --with-deps chromium
       - name: Run journeys
-        run: npx playwright test --reporter=line,html,json
+        run: npx playwright test
         env:
           DOMUS_DEV_URL: https://domustech-app-dev.vercel.app
           E2E_IDENTITY_URL: https://domus-identity.vercel.app

@@ -13,6 +13,7 @@ export default defineConfig({
   retries: process.env.CI ? 2 : 0,
   workers: 1,
   reporter: [
+    ['line'],
     ['html', { outputFolder: 'playwright/reports/html-report', open: 'never' }],
     ['json', { outputFile: 'playwright/reports/results.json' }],
   ],
