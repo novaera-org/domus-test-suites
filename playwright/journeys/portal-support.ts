@@ -51,8 +51,11 @@ export function brlWhole(reais: number): string {
 export async function declineCookies(page: Page): Promise<void> {
   const banner = page.getByRole('dialog', { name: 'Cookies' });
   await expect(banner).toBeVisible();
-  await banner.getByRole('button', { name: 'Recusar' }).click();
-  await expect(banner).toBeHidden();
+  // A click before the page hydrates does nothing: repeat it until the banner answers.
+  await expect(async () => {
+    await banner.getByRole('button', { name: 'Recusar' }).click({ timeout: 2_000 });
+    await expect(banner).toBeHidden({ timeout: 2_000 });
+  }).toPass({ timeout: 30_000 });
 }
 
 /** GET through the broker portal BFF with the browser session, as the pages do. */

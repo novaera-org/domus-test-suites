@@ -36,6 +36,7 @@ async function expectFinancing(page: Page): Promise<void> {
 
 test.describe('Site Guides Journey', () => {
   test('neighborhoods, a neighborhood report and the city guide map', async ({ page }) => {
+    test.setTimeout(300_000); // many steps, each with a full-page screenshot
     const j = new Journey(page, 'site-territory');
     const city = await tenantCity(page);
     let names: string[] = [];
@@ -107,6 +108,7 @@ test.describe('Site Guides Journey', () => {
   });
 
   test('financing simulator, renting guide, rent adjustment and acquisition costs', async ({ page }) => {
+    test.setTimeout(300_000); // many steps, each with a full-page screenshot
     const j = new Journey(page, 'site-tools');
     const city = await tenantCity(page);
 

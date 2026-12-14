@@ -80,6 +80,7 @@ test.describe('Owner Portal Journey', () => {
   });
 
   test('signed-in owner completes steps 1 to 4 and gets a protocol', async ({ page }) => {
+    test.setTimeout(300_000); // many steps, each with a full-page screenshot
     const j = new Journey(page, 'owner-portal');
     await login(page, 'customer');
     let regionId = 0;

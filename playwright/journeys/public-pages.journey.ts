@@ -54,6 +54,7 @@ test.describe('Public Pages Journey', () => {
   });
 
   test('header menus and language switch', async ({ page, request }) => {
+    test.setTimeout(300_000); // many steps, each with a full-page screenshot
     const j = new Journey(page, 'public-navigation');
     const { name } = await tenantSettings(request);
     const city = await tenantCity(page);

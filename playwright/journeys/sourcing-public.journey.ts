@@ -7,6 +7,7 @@ import { declineCookies, h1, Journey, open, runId, sourcing } from './portal-sup
 
 test.describe('Broker Portal Public Journey', () => {
   test('landing, sign-in, page guard, language and owner pages', async ({ page }) => {
+    test.setTimeout(300_000); // many steps, each with a full-page screenshot
     const j = new Journey(page, 'sourcing-public');
 
     await j.step('broker portal landing', async () => {
@@ -77,15 +78,21 @@ test.describe('Broker Portal Public Journey', () => {
     await j.step('data removal refused for an invalid link', async () => {
       await open(page, `${sourcing}/remove-data#token=invalid-${runId}`);
       await expect(h1(page)).toHaveText('Remover meus dados');
-      await page.getByRole('button', { name: 'Remover agora' }).click();
-      await expect(page.getByText('Link inválido ou já usado em outro endereço.')).toBeVisible();
+      // A click before the page hydrates does nothing: repeat it until the page answers.
+      await expect(async () => {
+        await page.getByRole('button', { name: 'Remover agora' }).click({ timeout: 2_000 });
+        await expect(page.getByText('Link inválido ou já usado em outro endereço.')).toBeVisible({ timeout: 3_000 });
+      }).toPass({ timeout: 30_000 });
     });
 
     await j.step('unsubscribe refused for an invalid link', async () => {
       await open(page, `${sourcing}/unsubscribe?token=invalid-${runId}`);
       await expect(h1(page)).toHaveText('Parar de receber e-mails');
-      await page.getByRole('button', { name: 'Parar de receber' }).click();
-      await expect(page.getByText('Link inválido.', { exact: true })).toBeVisible();
+      // A click before the page hydrates does nothing: repeat it until the page answers.
+      await expect(async () => {
+        await page.getByRole('button', { name: 'Parar de receber' }).click({ timeout: 2_000 });
+        await expect(page.getByText('Link inválido.', { exact: true })).toBeVisible({ timeout: 3_000 });
+      }).toPass({ timeout: 30_000 });
     });
 
     await j.step('contact verification form', async () => {

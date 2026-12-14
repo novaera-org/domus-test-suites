@@ -15,6 +15,7 @@ test.describe('Broker Portal Journey', () => {
   test.describe.configure({ retries: 0 });
 
   test('feed filters, claim of an owner listing and its move through the pipeline', async ({ page }) => {
+    test.setTimeout(300_000); // many steps, each with a full-page screenshot
     const j = new Journey(page, 'broker-feed');
     await login(page, 'broker');
     const flags = await brokerRead<Record<string, boolean>>(page, 'flags');
@@ -103,6 +104,7 @@ test.describe('Broker Portal Journey', () => {
   });
 
   test('account regions, my data, admin access and sign-out', async ({ page }) => {
+    test.setTimeout(300_000); // many steps, each with a full-page screenshot
     const j = new Journey(page, 'broker-account');
     await login(page, 'broker');
     const me = await brokerRead<{ name: string; email: string; region_ids: number[] }>(page, 'me');

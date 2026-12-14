@@ -11,6 +11,7 @@ const reais = (text: string) => Number(plain(text).replace(/[^\d,]/g, '').replac
 
 test.describe('Site Catalog Journey', () => {
   test('home search, catalog filters, empty state and property detail', async ({ page, request }) => {
+    test.setTimeout(300_000); // many steps, each with a full-page screenshot
     const j = new Journey(page, 'site-catalog');
     const { name } = await tenantSettings(request);
     const city = await tenantCity(page);

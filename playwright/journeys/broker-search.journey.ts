@@ -27,6 +27,7 @@ async function expectResults(page: Page): Promise<Scraped[]> {
 
 test.describe('Broker Portal Search Journey', () => {
   test('portal search filters, result detail and pipeline move', async ({ page }) => {
+    test.setTimeout(300_000); // many steps, each with a full-page screenshot
     const j = new Journey(page, 'broker-search');
     await login(page, 'broker');
     const flags = await brokerRead<Record<string, boolean>>(page, 'flags');
