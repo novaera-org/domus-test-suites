@@ -57,6 +57,9 @@ export async function visitPage(page: Page, journey: string, index: number, step
     await expect(page, `${step.path} must not redirect to sign-in`).not.toHaveURL(/\/(sign-in|login|entrar)(\/|\?|$)/);
     await expect(page.getByRole('heading', { level: 1 }).first()).toHaveText(step.heading);
     await expect(page.getByText('Página não encontrada')).toHaveCount(0);
+    // Client lists load after the h1: shoot the page with its data, not the loading state.
+    await page.waitForLoadState('networkidle');
+    await expect(page.getByText(/^Carregando/)).toHaveCount(0, { timeout: 30_000 });
     await shot(page, journey, index, step.label);
   });
 }
