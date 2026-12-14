@@ -22,22 +22,29 @@ export interface PageStep {
   heading: string | RegExp;
 }
 
-/** Signs the browser in through the identity test-session route. Fails the test when it cannot. */
-export async function login(page: Page, kind: AccountKind): Promise<void> {
+/** The identity test session: its token also authenticates direct calls to the product APIs. */
+export interface TestSession { token: string; user_id: string; account_type: string }
+
+/**
+ * Signs the browser in through the identity test-session route and returns the session. Fails the test when it
+ * cannot. `tenantSlug` picks another dev tenant of the same account (default: E2E_TENANT).
+ */
+export async function login(page: Page, kind: AccountKind, tenantSlug: string = tenant): Promise<TestSession> {
   const secret = process.env.E2E_LOGIN_SECRET?.trim();
   if (!secret) throw new Error('E2E_LOGIN_SECRET is required for the protected journeys');
   const account = accounts[kind];
   const response = await fetch(`${identityUrl}/v1/test/session`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'X-E2E-Secret': secret },
-    body: JSON.stringify({ tenant_slug: tenant, email: account.email, account_type: kind }),
+    body: JSON.stringify({ tenant_slug: tenantSlug, email: account.email, account_type: kind }),
   });
   if (!response.ok) throw new Error(`identity test session failed: HTTP ${response.status} ${await response.text()}`);
-  const session = (await response.json()) as { token?: string; account_type?: string };
-  if (!session.token || session.account_type !== kind) throw new Error('identity test session returned an unexpected body');
+  const session = (await response.json()) as Partial<TestSession>;
+  if (!session.token || !session.user_id || session.account_type !== kind) throw new Error('identity test session returned an unexpected body');
   await page.context().addCookies([{
     name: account.cookie, value: session.token, url: base, httpOnly: true, secure: base.startsWith('https:'), sameSite: 'Lax',
   }]);
+  return session as TestSession;
 }
 
 /** Full-page screenshot under playwright/reports/screenshots/<journey>/, also attached to the HTML report. */
