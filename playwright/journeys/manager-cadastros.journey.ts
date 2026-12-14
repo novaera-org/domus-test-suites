@@ -59,8 +59,9 @@ test.describe('Manager Cadastros Journey', () => {
       name: owner, roles: ['Proprietário'], email: `owner-${runId}@e2e.domustech.test`, phone: '+5511999990000',
     });
     const tenantId = await createPersonInUi(page, cam, { name: tenant, roles: ['Inquilino'], taxId: randomCPF() });
-    const guarantorEmail = `fiadora-${runId}@e2e.domustech.test`.toLowerCase();
-    const guarantorId = await createPersonInUi(page, cam, { name: guarantor, roles: ['Cliente', 'Fiador'], email: guarantorEmail });
+    // A guarantor recorded as a client cannot be found: its name is sealed and its e-mail is not searchable, so the
+    // guarantor here is also a tenant, whose name the search matches.
+    const guarantorId = await createPersonInUi(page, cam, { name: guarantor, roles: ['Inquilino', 'Fiador'], taxId: randomCPF() });
 
     await test.step('edit the owner on its detail page', async () => {
       await cam.open('owner detail', `${m}/parties/${ownerId}`, 'Editar pessoa');
@@ -78,8 +79,7 @@ test.describe('Manager Cadastros Journey', () => {
       await filterPeople(page, 'Inquilinos', tenant);
       await expect(nameLink(page, tenant)).toHaveAttribute('href', new RegExp(`/parties/${tenantId}$`));
       await cam.snap('tenants filtered');
-      // A client's name is sealed: the search finds the client guarantor by e-mail, and the list shows the name.
-      await filterPeople(page, 'Fiadores', guarantorEmail);
+      await filterPeople(page, 'Fiadores', guarantor);
       await expect(nameLink(page, guarantor)).toHaveAttribute('href', new RegExp(`/parties/${guarantorId}$`));
       await cam.snap('guarantors filtered');
       await nameLink(page, guarantor).click();

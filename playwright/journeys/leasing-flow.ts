@@ -1,9 +1,9 @@
 import { expect, type Locator, type Page } from '@playwright/test';
-import { type ManagerApi, escapeRegExp, label, localDate, competenceBack, runId } from './manager-support';
+import { type ManagerApi, escapeRegExp, label, localDate, competenceBack } from './manager-support';
 
 /** The records a leasing journey works on, created through the Manager API (the UI flow is in manager-cadastros). */
 export interface LeasingFixture {
-  ownerId: string; owner: string; guarantorEmail: string;
+  ownerId: string; owner: string;
   renterId: string; renter: string;
   guarantorId: string; guarantor: string;
   propertyId: string; property: string;
@@ -14,18 +14,17 @@ export async function createLeasingFixture(api: ManagerApi, tag: string): Promis
     owner: label(`Locadora ${tag}`), renter: label(`Inquilino ${tag}`),
     guarantor: label(`Fiador ${tag}`), property: label(`Imóvel ${tag}`),
   };
-  const party = async (kind: string, name: string, email?: string) =>
-    (await api.post<{ id: string }>('parties', { kind, name, ...(email ? { email } : {}) }, { expect: 201 })).body.id;
+  const party = async (kind: string, name: string) =>
+    (await api.post<{ id: string }>('parties', { kind, name }, { expect: 201 })).body.id;
   const ownerId = await party('owner', names.owner);
   const renterId = await party('renter', names.renter);
-  // A client's name is sealed, so the guarantor search finds a client by e-mail, not by name.
-  const guarantorEmail = `fiador-${tag}-${runId}@e2e.domustech.test`.toLowerCase();
-  const guarantorId = await party('client', names.guarantor, guarantorEmail);
+  // The picker cannot find a client guarantor (sealed name, e-mail not searchable): this guarantor is a renter.
+  const guarantorId = await party('renter', names.guarantor);
   await api.put(`parties/${guarantorId}/details`,
-    { roles: ['client', 'guarantor'], person_type: '', tax_id: '', contacts: [] }, { expect: 204 });
+    { roles: ['renter', 'guarantor'], person_type: '', tax_id: '', contacts: [] }, { expect: 204 });
   const propertyId = (await api.post<{ id: string }>('properties',
     { title: names.property, city: 'Guarulhos', neighborhood: 'Centro', owner_party_id: ownerId }, { expect: 201 })).body.id;
-  return { ownerId, renterId, guarantorId, propertyId, guarantorEmail, ...names };
+  return { ownerId, renterId, guarantorId, propertyId, ...names };
 }
 
 export interface Charge { id: string; competence: string; kind?: string; amount_cents: string; due_on: string }

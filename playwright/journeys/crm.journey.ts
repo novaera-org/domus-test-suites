@@ -44,6 +44,9 @@ async function historyTaskVisit(page: Page, cam: Camera, api: ManagerApi, leadId
 
   await cam.open('agenda', `${m}/crm/agenda`, 'Minha agenda');
   await page.getByLabel('Tipo').selectOption({ label: 'Visita' });
+  // The agenda pages 25 items at a time and dev keeps earlier runs' visits: narrow the window to this visit's slot.
+  await page.getByLabel('De', { exact: true }).fill(localDateTime(addMinutes(start, -30)));
+  await page.getByLabel('Até', { exact: true }).fill(localDateTime(addMinutes(start, 60)));
   await expect(page.getByRole('link').filter({ hasText: propertyTitle }).first()).toBeVisible();
   await expect(page.getByText(shownTime(start), { exact: true }).first()).toBeVisible();
   await cam.snap('agenda with the visit');

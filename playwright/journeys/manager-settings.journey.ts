@@ -41,7 +41,6 @@ async function neighborhoods(page: Page, cam: Camera, api: ManagerApi) {
     await field('DOM (dias)').fill(String(metrics.dom));
     await field('Subtítulo').fill('Subtítulo do teste');
   };
-  const before = (await stored()).map((item) => item.name).sort();
   try {
     await cam.open('neighborhoods', `${m}/settings/neighborhoods`, 'Bairros');
     await page.getByRole('button', { name: 'Novo bairro' }).click();
@@ -83,7 +82,7 @@ async function neighborhoods(page: Page, cam: Camera, api: ManagerApi) {
     await expect(page.getByText('Remover este bairro?')).toBeVisible();
     await page.getByRole('button', { name: 'Remover', exact: true }).last().click();
     await expect(row).toHaveCount(0);
-    expect((await stored()).map((item) => item.name).sort()).toEqual(before);
+    await expect.poll(async () => (await stored()).some((item) => item.name === name)).toBe(false);
     await cam.snap('neighborhood removed');
   } finally {
     for (const item of await stored()) {

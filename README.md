@@ -7,11 +7,15 @@ Visual BDD journey tests and E2E test suites for all Domus Tech modules.
 - **Playwright journey tests** — BDD-style scenarios for the main user flows
 - **Screenshots at every step** — automatic capture before/after each step
 - **HTML reports** — self-contained visual evidence of test execution
-- **6 journeys:**
+- **Journeys:**
   1. Owner Portal — Submit Property
   2. Broker Pipeline — Search and Claim
-  3. Manager Cadastros — Create Person and Property
-  4. Leasing — Contract Activation and ERP
+  3. Manager Cadastros — People and Properties
+  4. Leasing — Contract to Payout and End
+  4a. Leasing Operations — Billing, Calendar and Settings
+  4b. ERP — Accounts, Journal, Invoices and Periods
+  4c. CRM — Leads, Agenda and Team
+  4d. Manager Settings — Home, Brand, Neighborhoods and Publications
   5. Privacy — LGPD Data Request
   6. Public Pages — Smoke Test of all public pt-BR routes
 
@@ -110,14 +114,34 @@ E2E_CUSTOMER_EMAIL=e2e-customer@e2e.domustech.test
 | App | Route | Status |
 |-----|-------|--------|
 | Sourcing | `/sourcing/pt-BR/pipeline` | 🔒 requires `E2E_LOGIN_SECRET` |
-| Manager | `/manager/pt-BR/parties/new` | 🔒 requires `E2E_LOGIN_SECRET` |
-| Manager | `/manager/pt-BR/properties/new` | 🔒 requires `E2E_LOGIN_SECRET` |
-| Manager | `/manager/pt-BR/leasing/contracts` | 🔒 requires `E2E_LOGIN_SECRET` |
-| Manager | `/manager/pt-BR/leasing/contracts/new` | 🔒 requires `E2E_LOGIN_SECRET` |
-| Manager | `/manager/pt-BR/leasing/billing` | 🔒 requires `E2E_LOGIN_SECRET` |
-| Manager | `/manager/pt-BR/leasing/calendar` | 🔒 requires `E2E_LOGIN_SECRET` |
-| Manager | `/manager/pt-BR/leasing/settings` | 🔒 requires `E2E_LOGIN_SECRET` |
-| Manager | `/manager/pt-BR/erp/invoices` | 🔒 requires `E2E_LOGIN_SECRET` |
+| Manager | all Manager routes below | ✅ real flows, see "Manager journeys" |
+
+### Manager journeys (protected, run as the e2e broker)
+
+Every step checks the screen and reads the result back from the Manager API; each step leaves a
+full-page screenshot under `playwright/reports/screenshots/<journey>/`.
+
+| Journey | Routes | What is driven |
+|---------|--------|----------------|
+| `manager-cadastros` | `parties`, `parties/new`, `parties/[id]`, `properties`, `properties/new`, `properties/[id]` | owner, tenant and guarantor created in the UI; edit; role filters and search; property created, owner linked, edited; document upload and download, photo upload and delete |
+| `leasing` | `leasing/contracts`, `contracts/new`, `contracts/[id]`, `contracts/[id]/statements/[statementId]`, `owner-terms/[id]` | contract → terms → guarantor → activation → charges → receipt with allocation → allocation → refund → owner deduction → reversal → late fee → statement close, statement page and print → payout → owner defaults → end → guarantee release → list by status |
+| `leasing-operations` | `leasing/billing`, `leasing/calendar`, `leasing/settings` | proposal queue and adjustments compared with the API, competence filter; calendar filters, a charge registered from the calendar, overdue filter; automation lead days refused when invalid, changed and restored |
+| `erp` | `erp/invoices` (tenant `e2e-erp`) | accounts (create, rename, refuse a bad code, deactivate), journal (balanced entry, unbalanced and inactive-account entries refused), invoices (read, edit, settle in full and in two parts, too much refused), journal entries of each settlement, cash-flow, DRE and balance-sheet deltas, settlement refused in a closed period, paging |
+| `crm` | `crm/leads`, `crm/leads/new`, `crm/leads/[id]`, `crm/agenda`, `crm/team` | lead → assignment → interaction → task → visit → agenda → stages → proposal sent and accepted → won; lead lost; list; team |
+| `manager-settings` | `home`, `settings`, `settings/neighborhoods`, `publications`, `publications/[id]` | home; brand save refused for a member (only the tenant owner may edit it); neighborhood create, edit, duplicate refused, deactivate (gone from the public site), remove; publication draft from a property, edited, listed |
+
+Not covered, with the reason:
+
+- Approving charge proposals and rent adjustments: proposals and adjustments are only created by the
+  leasing scheduler, which needs the cron secret this repository does not hold. The billing journey
+  checks the queue against the API instead.
+- Closing an ERP period: only the admin CLI closes one (database access). The journey uses a period
+  the ERP fixture of the workspace suite already closed in the `e2e-erp` tenant.
+- Brand save by the tenant owner: identity test sessions only sign in the e2e broker, a member.
+- Publication review, approval and withdrawal: they need a consent record reference for the scope.
+- A guarantor recorded as a client: the people search and the guarantor picker cannot find it. Its
+  name is sealed (only the "Private client" placeholder is searchable) and its e-mail is not matched
+  by the search. The journeys use a guarantor that is also a tenant, which the search finds by name.
 
 ## Auth for protected journeys
 
@@ -125,8 +149,8 @@ E2E_CUSTOMER_EMAIL=e2e-customer@e2e.domustech.test
 session cookie on the dev gateway origin, which serves the site, `/manager` and `/sourcing`.
 
 Identity test sessions know two account types, `broker` and `customer`. The protected journeys
-(`broker-pipeline`, `manager-cadastros`, `leasing`) sign in as the e2e broker, which holds the
-Manager modules.
+(`broker-pipeline` and the Manager journeys) sign in as the e2e broker, which holds the Manager
+modules. The `erp` journey signs the same broker into the dev tenant `e2e-erp`, kept for ERP tests.
 
 Without `E2E_LOGIN_SECRET` the protected journeys fail; they are never skipped. Each page step checks
 the HTTP status, that no sign-in page came back, and the exact h1 of the page.
